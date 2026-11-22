@@ -411,8 +411,9 @@ function sceneMid(S,o){
 /* ============ timelines ============ */
 ringBuild();
 if(MODE==='75'){
-  const T={s1:0,s2:8,s2b:16,s3:23,s4:30,s5:38,s6:45,s7:53,s8:60,s9:69,s10:77,end:83};
-  window.DUR=83;
+  const L=[6.5,8.2,6,8.4,8,6.5,7.5,8.2,9.5,8,6.5];let c=0;const T={};
+  ['s1','s2','s2b','s3','s4','s5','s6','s7','s8','s9','s10'].forEach((k,n)=>{T[k]=c;c+=L[n]});T.end=c;
+  window.DUR=c;
   mk(T.s1,T.s2,'trigger',sceneTrigger);
   mk(T.s2,T.s2b,'traffic',sceneTraffic);
   mk(T.s2b,T.s3,'found',sceneFound);
