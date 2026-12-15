@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NorthAI — Instagram Reel Recreation</title>
+<style>
+@font-face{font-family:'Instrument Serif';font-weight:400;font-style:normal;src:url(node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2)}
+@font-face{font-family:'Instrument Serif';font-weight:400;font-style:italic;src:url(node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2)}
+@font-face{font-family:Inter;font-weight:400;src:url(node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2)}
+@font-face{font-family:Inter;font-weight:500;src:url(node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2)}
+@font-face{font-family:Inter;font-weight:600;src:url(node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2)}
+@font-face{font-family:Inter;font-weight:700;src:url(node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2)}
+@font-face{font-family:Newsreader;font-weight:400;font-style:normal;src:url(node_modules/@fontsource/newsreader/files/newsreader-latin-400-normal.woff2)}
+@font-face{font-family:Newsreader;font-weight:400;font-style:italic;src:url(node_modules/@fontsource/newsreader/files/newsreader-latin-400-italic.woff2)}
+@font-face{font-family:Karla;font-weight:300;src:url(node_modules/@fontsource/karla/files/karla-latin-300-normal.woff2)}
+@font-face{font-family:Karla;font-weight:500;src:url(node_modules/@fontsource/karla/files/karla-latin-500-normal.woff2)}
+@font-face{font-family:'IBM Plex Mono';font-weight:400;src:url(node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2)}
+@font-face{font-family:'IBM Plex Mono';font-weight:500;src:url(node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2)}
+:root{--ink:#2B3444;--mist:#EDF1F7;--slate:#76839A;--indigo:#4B42C8;--indigo-lt:#8E86F0;--sage:#6FA87E;--teal:#16A6A8;--navy:#14284B;--sun:#FFE35C;--coral:#FF8FA3}
+*{box-sizing:border-box}html,body{margin:0;background:#000}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#fff;font-family:Inter,sans-serif;color:#111}
+.sc{position:absolute;inset:0}.abs{position:absolute}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+svg{overflow:visible}
+.cell{position:absolute;width:360px;height:360px;overflow:hidden;background:#f4f4f4}
+.cell .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:500 31px Inter;color:#111}
+.cell .art{position:absolute;inset:0;opacity:0;overflow:hidden}
+.hl{position:absolute;width:206px;text-align:center;font:500 22px Inter;letter-spacing:.02em}
+</style></head><body><div id="stage"></div>
+<script src="node_modules/roughjs/bundled/rough.js"></script>
+<script>
+const clamp=x=>x<0?0:x>1?1:x,eo=x=>1-Math.pow(1-x,3),eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+const P=(t,a,d)=>eo(clamp((t-a)/d)),Lin=(t,a,d)=>clamp((t-a)/d),lerp=(a,b,k)=>a+(b-a)*k;
+const NS='http://www.w3.org/2000/svg';
+const UNITLESS={opacity:1,scale:1,lineHeight:1,zIndex:1,flex:1,fontWeight:1};
+function el(tag,css,html,parent,cls){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;if(css)for(const k in css){const v=css[k];e.style[k]=(typeof v==='number'&&!UNITLESS[k])?v+'px':v}if(parent)parent.appendChild(e);return e}
+function sv(tag,at,parent){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(parent)parent.appendChild(e);return e}
+const stage=document.getElementById('stage');
+const gen=rough.generator();let sd=3;const O=e=>Object.assign({roughness:1.4,bowing:1.1,strokeWidth:4,seed:(sd+=17)},e||{});
+const T={cut:3.0,end:17.0,total:24};
+const ticks=[];const tick=f=>ticks.push(f);
+const fadeIn=(e,at,{d=.35,rise=14}={})=>{e.style.opacity=0;tick(t=>{const p=P(t,at,d);e.style.opacity=p;e.style.translate=`0 ${(1-p)*rise}px`})};
+
+/* ================= HOOK ================= */
+const hook=el('div',{background:'#0b0907'},null,stage,'sc');
+el('div',{inset:0,position:'absolute',background:'radial-gradient(900px 700px at 15% 12%,rgba(255,150,60,.22),transparent 60%),radial-gradient(700px 600px at 95% 40%,rgba(255,120,40,.12),transparent 60%),linear-gradient(180deg,#0b0907 0%,#120d09 55%,#1a1009 100%)'},null,hook);
+el('div',{position:'absolute',left:0,right:0,top:1200,bottom:0,background:'repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 3px,transparent 3px 190px),linear-gradient(180deg,#5b3414 0%,#8a5222 40%,#6a3d17 100%)',transform:'skewY(-2deg)',transformOrigin:'0 0'},null,hook);
+el('div',{position:'absolute',inset:0,background:'radial-gradient(ellipse at 50% 60%,transparent 40%,rgba(0,0,0,.65) 100%)'},null,hook);
+const hs=sv('svg',{width:1080,height:1920,viewBox:'0 0 1080 1920'},hook);hs.style.cssText='position:absolute;left:0;top:0';
+function strokes(drs,col,w,parent){const out=[];drs.forEach(d=>gen.toPaths(d).forEach(pp=>{const p=sv('path',{d:pp.d,fill:'none',stroke:col,'stroke-width':w,'stroke-linecap':'round','stroke-linejoin':'round'},parent);out.push({p,len:p.getTotalLength()})}));return out}
+const ipad=sv('g',{transform:'rotate(-7 350 1480)'},hs);
+sv('rect',{x:90,y:1290,width:540,height:390,rx:34,fill:'#16120f'},ipad);
+const pad=strokes([gen.rectangle(90,1290,540,390,O({strokeWidth:5,roughness:1}))],'#b9b2a8',5,ipad);
+const scr=strokes([gen.rectangle(122,1322,476,326,O({strokeWidth:3,roughness:.8}))],'#6e665c',3,ipad);
+// scribbled layout sketch on the iPad screen, drawn over time
+const sketch=strokes([
+  gen.rectangle(150,1350,120,120,O({strokeWidth:4})),gen.rectangle(285,1350,120,120,O({strokeWidth:4})),gen.rectangle(420,1350,120,120,O({strokeWidth:4})),
+  gen.line(150,1500,520,1500,O({strokeWidth:4})),gen.line(150,1535,430,1535,O({strokeWidth:4})),
+  gen.rectangle(150,1565,120,60,O({strokeWidth:4})),gen.circle(335,1595,52,O({strokeWidth:4})),gen.line(420,1585,540,1585,O({strokeWidth:4})),gen.line(420,1612,500,1612,O({strokeWidth:4}))
+],'#f1ece4',4,ipad);
+const pencil=sv('g',{},hs);
+strokes([gen.line(600,1130,470,1380,O({strokeWidth:9,roughness:.6})),gen.line(470,1380,455,1415,O({strokeWidth:5,roughness:.5}))],'#f4efe7',9,pencil);
+strokes([gen.rectangle(800,1270,150,240,O({strokeWidth:4,roughness:1})),gen.line(785,1270,965,1270,O({strokeWidth:4})),gen.line(830,1230,830,1135,O({strokeWidth:5}))],'#8f8579',4,hs);
+strokes([gen.rectangle(760,1590,190,320,O({strokeWidth:4,roughness:1}))],'#6d655b',4,hs);
+// yellow hook text
+const hk=el('div',{position:'absolute',left:0,right:0,top:830,textAlign:'center',fontFamily:"'Instrument Serif'",fontSize:'122px',lineHeight:.95,transform:'scaleX(.8)',color:'#F6C226',letterSpacing:'-.01em',textShadow:'0 4px 24px rgba(0,0,0,.55)'},null,hook);
+function words(parent,line,at,gap){return line.split(' ').map((w,i)=>{const s=el('span',{display:'inline-block',marginRight:'.26em',opacity:0},w,parent);s.dataset.at=at+i*gap;return s})}
+const l1=el('div',{},null,hk),l2=el('div',{},null,hk);
+const hw=[...words(l1,'if i handled your',.5,.14),...words(l2,"dental clinic's instagram…",1.5,.16)];
+tick(t=>{if(t>T.cut+1)return;hw.forEach(s=>{const p=P(t,+s.dataset.at,.3);s.style.opacity=p;s.style.translate=`0 ${(1-p)*14}px`});
+  const k=eio(Lin(t,0,3));hk.style.scale=lerp(1,1.04,k);
+  const dr=Lin(t,.2,2.5);let n=sketch.length;sketch.forEach((s,i)=>{const a=i/n,b=(i+1)/n,q=clamp((dr-a)/(b-a));s.p.style.strokeDasharray=s.len+' '+(s.len+2);s.p.style.strokeDashoffset=s.len*(1-q)});
+  const cur=Math.min(n-1,Math.floor(dr*n));pencil.setAttribute('transform',`translate(${Math.sin(t*9)*10+ (cur%3)*60-60},${Math.cos(t*7)*8+Math.floor(cur/3)*50-40}) rotate(-7 350 1480)`);
+  [...pad,...scr].forEach(s=>{const q=P(t,0,.5);s.p.style.strokeDasharray=s.len+' '+(s.len+2);s.p.style.strokeDashoffset=s.len*(1-q)});});
+
+/* ================= PROFILE ================= */
+const prof=el('div',{background:'#fff'},null,stage,'sc');
+// header
+el('div',{left:0,right:0,top:52,textAlign:'center',font:'600 37px Inter',position:'absolute'},'maplesmile.dental',prof);
+prof.insertAdjacentHTML('beforeend',`<svg class="abs" style="left:46px;top:58px" width="40" height="52" viewBox="0 0 24 32"><path d="M17 4 L6 16 L17 28" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg class="abs" style="left:920px;top:58px" width="46" height="52" viewBox="0 0 24 28"><path d="M12 3a6 6 0 0 0-6 6v4l-2 4h16l-2-4V9a6 6 0 0 0-6-6zM10 21a2 2 0 0 0 4 0" fill="none" stroke="#111" stroke-width="1.8" stroke-linejoin="round"/></svg>
+<svg class="abs" style="left:985px;top:76px" width="50" height="16"><circle cx="8" cy="8" r="4.3" fill="#111"/><circle cx="25" cy="8" r="4.3" fill="#111"/><circle cx="42" cy="8" r="4.3" fill="#111"/></svg>`);
+// avatar
+const avBase=el('div',{left:60,top:150,width:176,height:176,borderRadius:'50%',border:'6px solid #e9e9e9',background:'#fff',position:'absolute'},null,prof);
+const av=el('div',{left:60,top:150,width:176,height:176,borderRadius:'50%',border:'7px solid var(--teal)',background:'var(--navy)',position:'absolute',display:'flex',alignItems:'center',justifyContent:'center',font:'500 72px Inter',color:'var(--teal)',opacity:0},'MS',prof);
+// stats
+const stat=(cx,label)=>{const n=el('div',{left:cx-120,width:240,top:166,textAlign:'center',font:'600 46px Inter',position:'absolute'},'0',prof);el('div',{left:cx-120,width:240,top:226,textAlign:'center',font:'400 31px Inter',position:'absolute'},label,prof);return n};
+const sPosts=stat(423,'Posts'),sFol=stat(670,'Followers'),sFing=stat(916,'Following');
+// name + bio
+const nm=el('div',{left:60,top:352,font:'600 31px Inter',position:'absolute',whiteSpace:'nowrap'},'Account Name',prof);
+const nmReal=el('div',{left:60,top:352,font:'600 31px Inter',position:'absolute',whiteSpace:'nowrap',opacity:0},'Maple Smile Dental | Toronto',prof);
+const bioPH=el('div',{left:60,top:392,font:'400 29px Inter',position:'absolute'},'BIO HERE',prof);
+const BIO=['A dentist Toronto actually likes','Family + new patients welcome','CDCP accepted · evenings + Saturdays','Book your first visit below'];
+const bioEl=BIO.map((t,i)=>el('div',{left:60,top:392+i*36,font:'400 29px Inter',position:'absolute',whiteSpace:'nowrap',overflow:'hidden',width:0},t,prof));
+const link=el('div',{left:60,top:542,font:'500 29px Inter',color:'#00376b',position:'absolute',whiteSpace:'nowrap'},'<span style="opacity:.8">🔗</span> www.business.com',prof);
+const linkReal=el('div',{left:60,top:542,font:'500 29px Inter',color:'#00376b',position:'absolute',whiteSpace:'nowrap',opacity:0},'<span style="opacity:.8">🔗</span> maplesmile.ca',prof);
+// buttons
+[['Following ⌄',46,296],['Message',354,296],['Email',662,296],['+',970,63]].forEach(b=>el('div',{left:b[1],top:592,width:b[2],height:64,borderRadius:14,background:'#efefef',position:'absolute',display:'flex',alignItems:'center',justifyContent:'center',font:'500 29px Inter'},b[0],prof));
+// highlights
+const HL=[['NEW HERE',99,`<svg width="64" height="64" viewBox="0 0 64 64"><path d="M32 14c-6-6-20-4-20 10 0 10 5 14 6 26 1 6 5 6 7-2 1-6 3-9 7-9s6 3 7 9c2 8 6 8 7 2 1-12 6-16 6-26 0-14-14-16-20-10z" fill="#fff" stroke="#16A6A8" stroke-width="3"/></svg>`],
+ ['CDCP',304,`<svg width="64" height="64" viewBox="0 0 64 64"><rect x="8" y="16" width="48" height="32" rx="6" fill="#16A6A8"/><rect x="14" y="24" width="14" height="10" rx="2" fill="#fff"/><rect x="14" y="38" width="30" height="3" rx="1.5" fill="#fff"/></svg>`],
+ ['WHITENING',511,`<svg width="64" height="64" viewBox="0 0 64 64"><path d="M32 8l5 17 17 5-17 5-5 17-5-17-17-5 17-5z" fill="#FFD23F"/><path d="M50 40l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#FF8FA3"/></svg>`],
+ ['FAQ',717,`<svg width="64" height="64" viewBox="0 0 64 64"><path d="M10 14h44a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H30l-12 10v-10h-8a4 4 0 0 1-4-4V18a4 4 0 0 1 4-4z" fill="#14284B"/><text x="32" y="38" text-anchor="middle" font-size="24" font-weight="700" fill="#fff" font-family="Inter">?</text></svg>`],
+ ['BOOK',924,`<svg width="64" height="64" viewBox="0 0 64 64"><rect x="8" y="12" width="48" height="44" rx="6" fill="#fff" stroke="#111" stroke-width="3"/><rect x="8" y="12" width="48" height="13" rx="6" fill="#E5384D"/><text x="32" y="48" text-anchor="middle" font-size="21" font-weight="700" fill="#111" font-family="Inter">17</text></svg>`]];
+const hlE=HL.map(h=>{const c=el('div',{left:h[1]-50,top:668,width:100,height:100,borderRadius:'50%',border:'3px solid #e4e4e4',position:'absolute',background:'#fff',display:'flex',alignItems:'center',justifyContent:'center'},null,prof);
+  const ic=el('div',{opacity:0,display:'flex'},h[2],c);const lb=el('div',{left:h[1]-103,top:774,color:'#c8c8c8'},h[0],prof,'hl');return{c,ic,lb}});
+// tabs
+prof.insertAdjacentHTML('beforeend',`<svg class="abs" style="left:150px;top:808px" width="60" height="60" viewBox="0 0 24 24"><g fill="none" stroke="#111" stroke-width="1.6"><rect x="3" y="3" width="18" height="18"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></g></svg>
+<svg class="abs" style="left:510px;top:812px" width="56" height="56" viewBox="0 0 24 24"><g fill="none" stroke="#777" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 9v6l5-3z" fill="#777"/></g></svg>
+<svg class="abs" style="left:870px;top:812px" width="56" height="56" viewBox="0 0 24 24"><g fill="none" stroke="#777" stroke-width="1.5"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="10.5" r="3"/><path d="M6.5 19c1-3 3-4 5.5-4s4.5 1 5.5 4"/></g></svg>`);
+el('div',{left:0,top:868,width:360,height:3,background:'#111',position:'absolute'},null,prof);
+el('div',{left:0,top:871,width:1080,height:1,background:'#dbdbdb',position:'absolute'},null,prof);
+// grid
+const PHL=['New Here','CDCP Guide','Accepted Here','Dental Myths','Ask the Dentist','Weekends','Reader Poll','Reviews','Our Front Desk'];
+const ART=[
+`<div style="background:var(--teal);width:100%;height:100%;position:relative"><svg style="position:absolute;left:105px;top:60px" width="150" height="150" viewBox="0 0 64 64"><path d="M32 12c-7-7-22-4-22 11 0 11 5 15 6 28 1 7 6 7 8-2 1-6 3-9 8-9s7 3 8 9c2 9 7 9 8 2 1-13 6-17 6-28 0-15-15-18-22-11z" fill="none" stroke="#14284B" stroke-width="3.5"/></svg><div style="position:absolute;left:24px;bottom:62px;font:600 17px Inter;letter-spacing:.14em;color:#14284B">NEW PATIENT</div><div style="position:absolute;left:24px;bottom:18px;font:600 31px/1.15 Inter;color:#fff;width:300px">Your first visit,<br>without surprises</div></div>`,
+`<div style="background:var(--sun);width:100%;height:100%;padding:26px 28px;font-family:Inter"><div style="font:500 34px Inter;margin-bottom:12px">The CDCP checklist</div>${['Card + ID in hand','Eligibility letter','Pick your clinic','Book your cleaning'].map(x=>`<div style="display:flex;align-items:center;gap:14px;font:400 23px Inter;margin:11px 0"><span style="width:21px;height:21px;border:2.5px solid #111;border-radius:4px;display:inline-block"></span>${x}</div>`).join('')}</div>`,
+`<div style="background:#fff;width:100%;height:100%;display:flex;align-items:center;justify-content:center"><div style="width:270px;height:270px;border:3px dashed var(--teal);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font:600 14px Inter;letter-spacing:.22em;color:var(--teal)">ACCEPTED HERE</div><div style="font:700 64px Inter;color:var(--navy);line-height:1.1">CDCP</div><div style="font:600 15px Inter;color:var(--navy)">new patients welcome</div></div></div>`,
+`<div style="background:#fff;width:100%;height:100%;padding:26px 30px"><div style="font:500 32px Inter;margin-bottom:14px">Dental myths</div><div style="display:flex;font:600 15px Inter;color:#888;letter-spacing:.1em;margin-bottom:8px"><div style="width:150px">MYTH</div><div>TRUTH</div></div>${[['Sugar is all','Plaque + time'],['Brush harder','Brush gentler'],['No pain = fine','Check-ups catch it'],['Whitening hurts','Done right, safe']].map(r=>`<div style="display:flex;font:400 21px Inter;padding:11px 0;border-top:1px solid #e7e7e7"><div style="width:150px">${r[0]}</div><div style="font-weight:600">${r[1]}</div></div>`).join('')}</div>`,
+`<div style="background:var(--navy);width:100%;height:100%;position:relative"><div style="position:absolute;left:26px;top:24px;font:600 15px Inter;letter-spacing:.2em;color:#fff">ASK DR. PATEL</div><div style="position:absolute;right:-30px;bottom:-40px;width:170px;height:170px;border-radius:50%;background:#2d4673"></div><div style="position:absolute;right:20px;bottom:90px;width:70px;height:70px;border-radius:50%;background:#2d4673"></div><div style="position:absolute;left:26px;bottom:26px;font:500 33px/1.12 Inter;color:#fff;width:260px">How often should I replace my toothbrush?</div></div>`,
+`<div style="background:var(--coral);width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><svg width="56" height="56" viewBox="0 0 24 24"><path d="M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z" fill="none" stroke="#14284B" stroke-width="1.5"/></svg><div style="font:600 14px Inter;letter-spacing:.2em;color:#14284B;margin:14px 0 6px">OPEN SATURDAYS</div><div style="font:400 62px Newsreader;color:#14284B;line-height:1">Weekend smiles</div><div style="font:italic 400 20px Newsreader;color:#14284B;margin-top:10px">evenings until 8, too</div></div>`,
+`<div style="background:#fff;width:100%;height:100%;padding:26px 28px"><div style="font:500 30px/1.15 Inter;margin-bottom:14px">When was your last cleaning?</div>${['A  Under 6 months','B  6–12 months','C  Over a year','D  Can\'t remember'].map(x=>`<div style="border:2.5px solid #111;border-radius:30px;padding:8px 18px;font:500 21px Inter;margin:9px 0">${x}</div>`).join('')}</div>`,
+`<div style="background:#fff;width:100%;height:100%;padding:30px 30px"><div style="font:700 80px Newsreader;color:var(--teal);line-height:.6;margin-top:30px">“</div><div style="font:400 29px/1.25 Newsreader;margin-top:8px">I called at 9pm, got an answer, and was booked by morning.</div><div style="position:absolute;left:30px;bottom:22px;font:500 17px Inter">New patient, Etobicoke <span style="color:var(--teal)">★★★★★</span></div></div>`,
+`<div style="background:#fff;width:100%;height:100%;padding:26px 28px"><div style="font:500 30px Inter;margin-bottom:18px">Our front desk</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px 6px;text-align:center">${[['Evenings','<circle cx="14" cy="14" r="11"/><path d="M14 7v7l5 3"/>'],['CDCP','<rect x="3" y="7" width="22" height="15" rx="3"/><path d="M3 12h22"/>'],['Direct billing','<path d="M6 4h16v20l-3-2-3 2-2-2-2 2-3-2-3 2z"/>'],['Parking','<rect x="4" y="4" width="20" height="20" rx="4"/><path d="M11 20V9h5a3.5 3.5 0 0 1 0 7h-5"/>'],['Kids welcome','<circle cx="14" cy="10" r="5"/><path d="M5 24c1-6 4-8 9-8s8 2 9 8"/>'],['Gentle care','<path d="M14 24C4 17 4 7 10 7c2 0 3.500 1 4 3 .5-2 2-3 4-3 6 0 6 10-4 17z"/>']].map(x=>`<div><svg width="52" height="52" viewBox="0 0 28 28" fill="none" stroke="var(--teal)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${x[1]}</svg><div style="font:500 16px Inter;margin-top:6px">${x[0]}</div></div>`).join('')}</div></div>`];
+const cells=PHL.map((l,i)=>{const c=el('div',{left:(i%3)*360,top:872+Math.floor(i/3)*360},null,prof,'cell');el('div',null,l,c,'ph');const a=el('div',null,ART[i],c,'art');
+  el('div',{position:'absolute',right:16,top:14,width:24,height:24,opacity:.9},i==0||i==4?'<svg viewBox="0 0 24 24" width="26" height="26"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="#fff" stroke-width="2"/><path d="M10 8v8l6-4z" fill="#fff"/></svg>':'',a);return{c,a,ph:c.querySelector('.ph')}});
+// timings (120 bpm grid)
+const TILE0=7.0,TL=i=>TILE0+i*.5,HL0=4.5;
+const FOL=[[0,'0'],[5.0,'414'],[7.5,'1.5K'],[9.0,'3.1K'],[10.5,'3.7K']],FING=[[0,'9'],[3.5,'23'],[7.0,'39'],[9.0,'80'],[10.5,'97']];
+const step=(tab,t)=>{let v=tab[0][1];tab.forEach(r=>{if(t>=r[0])v=r[1]});return v};
+tick(t=>{
+  const cutP=t>=T.cut;
+  // avatar / name / bio
+  const a=P(t,3.5,.35);avBase.style.opacity=1-a;av.style.opacity=a;av.style.scale=lerp(.85,1,a);
+  nm.style.opacity=1-P(t,3.5,.25);nmReal.style.opacity=P(t,3.5,.25);
+  const bp=P(t,4.0,.1);bioPH.style.opacity=1-bp;
+  bioEl.forEach((e,i)=>{const k=Lin(t,4.0+i*.25,.3);e.style.width=(k*520)+'px'});
+  const lk=P(t,5.0,.25);link.style.opacity=1-lk;linkReal.style.opacity=lk;
+  sPosts.textContent=Math.min(9,cells.filter((c,i)=>t>=TL(i)).length);
+  sFol.textContent=step(FOL,t);sFing.textContent=step(FING,t);
+  hlE.forEach((h,i)=>{const k=P(t,HL0+i*.5,.3);h.ic.style.opacity=k;h.ic.style.scale=lerp(.7,1,k);h.c.style.borderColor=k>.4?'#dcdcdc':'#e4e4e4';h.lb.style.color=k>.4?'#111':'#c8c8c8'});
+  cells.forEach((c,i)=>{const k=P(t,TL(i),.3);c.a.style.opacity=k;c.a.style.scale=lerp(1.06,1,k);c.ph.style.opacity=1-k});
+});
+
+/* ================= DM SEQUENCE ================= */
+const dim=el('div',{background:'rgba(0,0,0,.45)',opacity:0},null,prof,'sc');
+const banner=el('div',{left:36,right:36,top:44,height:170,borderRadius:40,background:'rgba(255,255,255,.97)',boxShadow:'0 16px 50px rgba(0,0,0,.25)',position:'absolute',display:'flex',alignItems:'center',padding:'0 30px',gap:'24px'},`<div style="width:100px;height:100px;border-radius:50%;background:linear-gradient(135deg,#8E86F0,#4B42C8);color:#fff;font:600 38px Inter;display:flex;align-items:center;justify-content:center;flex:none">SK</div><div><div style="font:600 32px Inter">Sam K. <span style="font-weight:400;color:#888;font-size:26px">· now</span></div><div style="font:400 31px/1.25 Inter;color:#333;margin-top:4px">Hi! Do you take CDCP? Any Saturday spots?</div></div>`,prof);
+const sheet=el('div',{left:0,right:0,top:520,height:1400,borderRadius:'48px 48px 0 0',background:'#fff',position:'absolute',boxShadow:'0 -20px 60px rgba(0,0,0,.25)'},null,prof);
+el('div',{left:0,right:0,top:0,height:150,borderBottom:'1px solid #eee',position:'absolute',display:'flex',alignItems:'center',padding:'0 44px',gap:'26px'},`<div style="width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#8E86F0,#4B42C8);color:#fff;font:600 32px Inter;display:flex;align-items:center;justify-content:center">SK</div><div><div style="font:600 34px Inter">Sam K.</div><div style="font:400 25px Inter;color:#888">Today 9:14 PM</div></div>`,sheet);
+const bub=(txt,me,top,css)=>el('div',Object.assign({position:'absolute',top,maxWidth:690,padding:'22px 34px',borderRadius:46,font:'400 33px/1.28 Inter',[me?'right':'left']:44,background:me?'linear-gradient(135deg,#6E5BE8,#4B42C8)':'#efefef',color:me?'#fff':'#111'},css||{}),txt,sheet);
+const m1=bub('Hi! Do you take CDCP? Any Saturday spots?',false,200);
+const dots=el('div',{position:'absolute',right:44,top:360,padding:'26px 36px',borderRadius:46,background:'linear-gradient(135deg,#6E5BE8,#4B42C8)',display:'flex',gap:12},'<i></i><i></i><i></i>',sheet);
+dots.querySelectorAll('i').forEach(d=>Object.assign(d.style,{width:16,height:16,borderRadius:'50%',background:'#fff',display:'block'}));
+const m2=bub('Yes, we do! 😊 Saturday 10:30 or 11:15?',true,360);
+const m3=bub('10:30 please',false,520);
+const dots2=el('div',{position:'absolute',right:44,top:640,padding:'26px 36px',borderRadius:46,background:'linear-gradient(135deg,#6E5BE8,#4B42C8)',display:'flex',gap:12},'<i></i><i></i><i></i>',sheet);
+dots2.querySelectorAll('i').forEach(d=>Object.assign(d.style,{width:16,height:16,borderRadius:'50%',background:'#fff',display:'block'}));
+const m4=bub('Booked ✓  Sat 10:30. See you then!',true,640);
+const chip=el('div',{position:'absolute',left:44,right:44,top:830,height:132,borderRadius:28,border:'2px solid var(--sage)',background:'rgba(111,168,126,.10)',display:'flex',alignItems:'center',justifyContent:'center',gap:20,font:'500 34px Karla',color:'#2f6a42'},`<span style="width:56px;height:56px;border-radius:50%;background:var(--sage);color:#fff;display:flex;align-items:center;justify-content:center;font-size:34px">✓</span><span>Booked into the schedule · <span class="mono" style="font-weight:500">Sat 10:30am</span></span>`,sheet);
+[m1,m2,m3,m4,chip,dots,dots2].forEach(e=>e.style.opacity=0);
+const DM={ban:11.5,sheet:12.5,m1:12.8,d1:13.2,m2:13.8,m3:14.8,d2:15.2,m4:15.8,chip:16.2};
+tick(t=>{
+  dim.style.opacity=P(t,DM.ban,.3)*(t<T.end?1:0);
+  const bi=P(t,DM.ban,.4),bo=P(t,DM.sheet-.05,.3);banner.style.translate=`0 ${(1-bi)*-260-bo*260}px`;
+  sheet.style.translate=`0 ${(1-P(t,DM.sheet,.55))*1420}px`;
+  const vis=(e,at,rise=16)=>{const p=P(t,at,.3);e.style.opacity=p;e.style.translate=`0 ${(1-p)*rise}px`};
+  vis(m1,DM.m1);
+  const d1=t>=DM.d1&&t<DM.m2;dots.style.opacity=d1?1:0;const d2=t>=DM.d2&&t<DM.m4;dots2.style.opacity=d2?1:0;
+  [dots,dots2].forEach(d=>[...d.children].forEach((c,i)=>c.style.opacity=.35+.65*Math.max(0,Math.sin(t*9-i*1.1))));
+  vis(m2,DM.m2);vis(m3,DM.m3);vis(m4,DM.m4);vis(chip,DM.chip,20);
+});
+
+/* ================= END CARD ================= */
+const end=el('div',{background:'var(--ink)',opacity:0},null,stage,'sc');
+const mist='#EDF1F7';
+const eh=el('div',{left:0,right:0,top:470,textAlign:'center',font:'400 92px/1.05 Newsreader',color:mist,position:'absolute',letterSpacing:'-.012em'},'If we handled your<br>front desk…',end);
+const eh2=el('div',{left:0,right:0,top:700,textAlign:'center',font:'italic 400 92px/1.05 Newsreader',color:'#8E86F0',position:'absolute'},'it would never<br>go quiet.',end);
+const chips=el('div',{left:0,right:0,top:1010,display:'flex',justifyContent:'center',gap:18,position:'absolute'},null,end);
+const chipEl=['Live in 7 days','No tech work','Month to month'].map(t=>el('div',{font:'400 24px "IBM Plex Mono"',color:'rgba(237,241,247,.7)',border:'1px solid rgba(237,241,247,.22)',borderRadius:10,padding:'14px 22px'},t,chips));
+const cs=sv('svg',{width:140,height:140,viewBox:'0 0 140 140'},end);cs.style.cssText='position:absolute;left:470px;top:1110px';
+const ring=sv('circle',{cx:70,cy:70,r:62,fill:'none',stroke:mist,'stroke-width':3,'stroke-opacity':.7},cs);
+sv('path',{d:'M70 14 L88 70 L52 70Z',fill:'#8E86F0'},cs).id='nv';sv('path',{d:'M70 126 L88 70 L52 70Z',fill:'#76839A'},cs).id='sv';
+const word=el('div',{left:0,right:0,top:1290,textAlign:'center',font:'500 64px Karla',color:mist,position:'absolute'},'NorthAI',end);
+const url=el('div',{left:0,right:0,top:1380,textAlign:'center',font:'400 36px "IBM Plex Mono"',color:'rgba(237,241,247,.6)',position:'absolute'},'getnorthai.ca',end);
+const cta=el('div',{left:0,right:0,top:1470,textAlign:'center',position:'absolute'},'<span style="display:inline-block;background:#3A4558;border:1px solid rgba(237,241,247,.2);color:#fff;font:500 32px Karla;padding:18px 34px;border-radius:12px">Book a free <b style="color:#8E86F0;font-weight:500">audit.</b></span>',end);
+const foot=el('div',{left:0,right:0,bottom:70,textAlign:'center',font:'400 20px "IBM Plex Mono"',color:'rgba(237,241,247,.35)',position:'absolute'},'Illustrative sample clinic · not a real account',end);
+const E=T.end;
+tick(t=>{
+  end.style.opacity=P(t,E,.3);
+  const f=(e,at,r=16)=>{const p=P(t,at,.5);e.style.opacity=p;e.style.translate=`0 ${(1-p)*r}px`};
+  f(eh,E+.5);f(eh2,E+1.6);chipEl.forEach((c,i)=>f(c,E+2.6+i*.5,12));
+  const k=P(t,E+3.0,1.0),rl=2*Math.PI*62;ring.style.strokeDasharray=rl+' '+rl;ring.style.strokeDashoffset=rl*(1-k);
+  const vv=P(t,E+3.7,.4);cs.querySelectorAll('path').forEach(p=>p.style.opacity=vv);
+  f(word,E+4.0);f(url,E+4.3);f(cta,E+4.6);f(foot,E+4.9,0);
+});
+tick(t=>{hook.style.display=t<T.cut?'block':'none';prof.style.display=t>=T.cut?'block':'none';end.style.display=t>=E?'block':'none'});
+
+window.DUR=T.total;
+window.render=t=>{ticks.forEach(f=>f(t))};
+window.render(0);document.fonts.ready.then(()=>{window.READY=true});
+</script></body></html>
