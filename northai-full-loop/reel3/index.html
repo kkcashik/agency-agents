@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NorthAI — Three Things</title>
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2)}
+@font-face{font-family:Inter;font-weight:500;src:url(../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2)}
+@font-face{font-family:Inter;font-weight:600;src:url(../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2)}
+@font-face{font-family:Inter;font-weight:700;src:url(../node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2)}
+@font-face{font-family:Karla;font-weight:500;src:url(../node_modules/@fontsource/karla/files/karla-latin-500-normal.woff2)}
+@font-face{font-family:'IBM Plex Mono';font-weight:400;src:url(../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2)}
+@font-face{font-family:'IBM Plex Mono';font-weight:500;src:url(../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2)}
+:root{--ink:#2B3444;--deep:#141A26;--mist:#EDF1F7;--slate:#76839A;--indigo:#4B42C8;--lav:#8E86F0;--sand:#F2C46D;--coral:#FF8A7A;--sage:#6FA87E;--cream:#F4EBD8}
+*{box-sizing:border-box}html,body{margin:0;background:#000}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--deep);font-family:Inter,sans-serif;color:#fff}
+.abs{position:absolute}.full{position:absolute;inset:0}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+svg{overflow:visible}
+.beat{position:absolute;inset:0;opacity:0}
+.pop{opacity:0}
+.cap{position:absolute;left:60px;right:60px;top:150px;text-align:center;font:700 54px/1.25 Inter;letter-spacing:-.01em}
+.cap .w{display:inline-block;margin:0 .13em;padding:0 .12em;border-radius:10px}
+.cap .k{background:var(--lav);color:var(--deep)}
+.chip{display:inline-flex;align-items:center;gap:16px;border-radius:999px;padding:18px 30px;font:600 34px Inter}
+</style></head><body><div id="stage"></div>
+<script src="timing.js"></script>
+<script>
+/* ---------- utils ---------- */
+const clamp=x=>x<0?0:x>1?1:x,eo=x=>1-Math.pow(1-x,3),eob=x=>{const c=1.4;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const P=(t,a,d)=>eo(clamp((t-a)/d)),Lin=(t,a,d)=>clamp((t-a)/d),lerp=(a,b,k)=>a+(b-a)*k;
+const UNITLESS={opacity:1,scale:1,lineHeight:1,zIndex:1,flex:1,fontWeight:1};
+function el(tag,css,html,parent,cls){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;if(css)for(const k in css){const v=css[k];e.style[k]=(typeof v==='number'&&!UNITLESS[k])?v+'px':v}if(parent)parent.appendChild(e);return e}
+const stage=document.getElementById('stage');
+const W=WORDS, WT=i=>W[i][1];
+const VO_END=W[W.length-1][2], TOTAL=Math.ceil((VO_END+2.6)*10)/10;
+const ticks=[];const tick=f=>ticks.push(f);
+
+/* ---------- people ---------- */
+const SK=['#F2C7A5','#E3AD84','#C68856','#9A6440','#6B4229'],HC=['#2A1C14','#4A2F1E','#151515','#7A4B2A','#B98B4E'],SH=['#E07A5F','#3D9A8B','#6C8EBF','#8E86F0','#F2C46D','#5B6B88','#D96C8A'];
+function person({skin=0,hair='short',hc=0,shirt=0,mood='smile',glasses=false}={}){
+  const s=SK[skin],h=HC[hc],c=SH[shirt%SH.length];
+  let hairBack='',hairFront='';
+  if(hair==='long')hairBack=`<path d="M-72 -205 Q-80 -110 -60 -60 L60 -60 Q80 -110 72 -205 Z" fill="${h}"/>`;
+  if(hair==='bun')hairBack=`<circle cx="0" cy="-272" r="30" fill="${h}"/>`;
+  if(hair==='curly')hairFront=[[-48,-238],[-22,-258],[8,-262],[36,-250],[56,-226],[-62,-210],[64,-200]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="28" fill="${h}"/>`).join('');
+  else if(hair!=='bald')hairFront=`<path d="M-66 -196 Q-68 -262 0 -266 Q68 -262 66 -196 Q50 -228 10 -226 Q-30 -230 -66 -196Z" fill="${h}"/>`;
+  if(hair==='long')hairFront+=`<path d="M-66 -196 Q-70 -150 -62 -120 L-52 -170Z M66 -196 Q70 -150 62 -120 L52 -170Z" fill="${h}"/>`;
+  const mouth={smile:`<path d="M-18 -150 Q0 -134 18 -150" stroke="#3a2418" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+    flat:`<path d="M-14 -146 H14" stroke="#3a2418" stroke-width="5" stroke-linecap="round"/>`,
+    sad:`<path d="M-16 -140 Q0 -154 16 -140" stroke="#3a2418" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+    open:`<ellipse cx="0" cy="-146" rx="11" ry="9" fill="#3a2418"/>`,
+    calm:`<path d="M-14 -149 Q0 -140 14 -149" stroke="#3a2418" stroke-width="5" fill="none" stroke-linecap="round"/>`}[mood];
+  const eyes=mood==='calm'?`<path d="M-34 -186 Q-24 -178 -14 -186 M14 -186 Q24 -178 34 -186" stroke="#2a1a12" stroke-width="5" fill="none" stroke-linecap="round"/>`
+    :`<circle cx="-24" cy="-186" r="11" fill="#fff"/><circle cx="24" cy="-186" r="11" fill="#fff"/><circle cx="-22" cy="-185" r="6" fill="#1a1110"/><circle cx="26" cy="-185" r="6" fill="#1a1110"/>`;
+  const gl=glasses?`<g fill="none" stroke="#1a1110" stroke-width="4"><circle cx="-24" cy="-186" r="17"/><circle cx="24" cy="-186" r="17"/><path d="M-7 -186 H7"/></g>`:'';
+  return `${hairBack}<path d="M-110 0 Q-110 -86 -40 -92 L40 -92 Q110 -86 110 0Z" fill="${c}"/><rect x="-20" y="-118" width="40" height="34" rx="10" fill="${s}"/><path d="M-20 -92 Q0 -74 20 -92" fill="${s}"/>
+  <circle cx="-66" cy="-180" r="14" fill="${s}"/><circle cx="66" cy="-180" r="14" fill="${s}"/><circle cx="0" cy="-190" r="66" fill="${s}"/>${hairFront}
+  <circle cx="-38" cy="-160" r="9" fill="#E8836B" opacity=".35"/><circle cx="38" cy="-160" r="9" fill="#E8836B" opacity=".35"/>${eyes}${gl}${mouth}`;
+}
+const pg=(x,y,s,o,extra='')=>`<g class="per" transform="translate(${x} ${y}) scale(${s})" ${extra}>${person(o)}</g>`;
+
+/* ---------- stage dressing ---------- */
+el('div',{background:'radial-gradient(1200px 900px at 50% 0%,#24304A 0%,#141A26 60%,#0E131C 100%)'},null,stage,'full');
+const beams=el('div',null,'',stage,'full');
+[[180,-14],[540,0],[900,14],[360,-6],[720,6]].forEach(([x,r],i)=>el('div',{left:x-160,top:-120,width:320,height:1560,transformOrigin:'50% 0',rotate:r+'deg',background:`linear-gradient(180deg,rgba(255,255,255,${i<3?.07:.04}) 0%,rgba(255,255,255,0) 92%)`,clipPath:'polygon(38% 0,62% 0,100% 100%,0 100%)',position:'absolute'},null,beams));
+el('div',{left:140,top:1330,width:800,height:110,borderRadius:'50%',background:'radial-gradient(closest-side,rgba(255,255,255,.12),rgba(255,255,255,0))',position:'absolute'},null,stage);
+// header
+el('div',{left:60,right:60,top:66,height:1,background:'rgba(255,255,255,.28)',position:'absolute'},null,stage);
+el('div',{left:60,top:82,position:'absolute',font:'700 21px Inter',letterSpacing:'.2em'},'NORTHAI <span style="font-weight:500;color:rgba(255,255,255,.55);letter-spacing:.14em">· AI FRONT DESK</span>',stage);
+el('div',{right:60,top:82,position:'absolute',font:'500 21px Inter',letterSpacing:'.14em',color:'rgba(255,255,255,.65)'},'FOR TORONTO DENTAL CLINICS',stage);
+
+/* ---------- section number ---------- */
+const secEl=el('div',{left:70,top:300,position:'absolute',font:'700 132px/1 Inter',opacity:0},'',stage);
+const SECS=[[20,58,'1','var(--lav)'],[58,104,'2','var(--sand)'],[104,135,'3','var(--coral)']];
+tick(t=>{let cur=null;SECS.forEach(s=>{if(t>=WT(s[0])&&t<WT(s[1]))cur=s});
+  if(cur){secEl.textContent=cur[2];secEl.style.color=cur[3];const p=P(t,WT(cur[0]),.35);secEl.style.opacity=p;secEl.style.scale=lerp(.7,1,p)}else secEl.style.opacity=0});
+
+/* ---------- beats ---------- */
+const beats=[];
+function beat(wi,build){const b=el('div',null,null,stage,'beat');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('width',1080);svg.setAttribute('height',1920);svg.setAttribute('viewBox','0 0 1080 1920');svg.style.cssText='position:absolute;left:0;top:0';b.appendChild(svg);
+  const B={el:b,svg,wi,start:WT(wi),ticks:[]};B.tick=f=>B.ticks.push(f);B.html=s=>{svg.insertAdjacentHTML('beforeend',s)};beats.push(B);build(B);return B}
+// generic pop-in: any element with data-d (seconds after beat start)
+function wirePops(B){B.el.querySelectorAll('[data-d]').forEach(e=>{const d=+e.dataset.d;const isSvg=e instanceof SVGElement;
+  if(isSvg){e.style.transformBox='fill-box';e.style.transformOrigin=e.dataset.o||'50% 100%'}
+  B.tick(lt=>{const k=clamp((lt-d)/.38);e.style.opacity=k>0?Math.min(1,k*2):0;e.style.scale=lerp(.82,1,eob(k));})})}
+
+// 1 · clinic + crowd
+beat(0,B=>{
+  const sign=el('div',{left:360,top:520,width:360,height:230,border:'5px solid var(--cream)',borderRadius:26,boxShadow:'0 0 40px rgba(244,235,216,.45),inset 0 0 30px rgba(244,235,216,.25)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',color:'var(--cream)',textShadow:'0 0 18px rgba(244,235,216,.8)',position:'absolute'},
+   `<svg width="70" height="70" viewBox="0 0 64 64"><path d="M32 12c-7-7-22-4-22 11 0 11 5 15 6 28 1 7 6 7 8-2 1-6 3-9 8-9s7 3 8 9c2 9 7 9 8 2 1-13 6-17 6-28 0-15-15-18-22-11z" fill="var(--cream)"/></svg><div style="font:800 40px/1.05 Inter;text-align:center;margin-top:8px">YOUR<br>CLINIC</div>`,B.el);sign.dataset.d=0;sign.style.transformOrigin='50% 50%';
+  el('div',{left:0,right:0,top:770,textAlign:'center',font:'500 24px "IBM Plex Mono"',letterSpacing:'.3em',color:'rgba(244,235,216,.7)',position:'absolute'},'TORONTO',B.el).dataset.d=.5;
+  const ppl=[[190,0,'short',0,0],[330,2,'long',1,3],[470,4,'curly',2,1],[610,1,'bun',3,4],[750,3,'short',2,2],[890,0,'long',4,5]];
+  B.html(ppl.map((p,i)=>`<g data-d="${.7+i*.09}">${pg(p[0],1390,.72,{skin:p[1],hair:p[2],hc:p[3],shirt:p[4]})}</g>`).join(''));
+});
+// 2 · every chair full
+beat(8,B=>{
+  const chair=(x,i)=>`<g data-d="${i*.18}" transform="translate(${x} 1390)"><rect x="-40" y="-20" width="80" height="20" rx="6" fill="#9FB0C8"/><rect x="-10" y="-120" width="20" height="100" fill="#9FB0C8"/>
+  <path d="M-120 -120 H90 Q110 -120 110 -140 L110 -150 H-120Z" fill="#DCE3EE"/><path d="M-120 -150 L-150 -330 Q-152 -350 -132 -350 L-112 -350 L-90 -150Z" fill="#DCE3EE"/>
+  ${pg(-40,-150,.55,{skin:(i*2)%5,hair:['bun','short','curly'][i],hc:i,shirt:i+1})}</g>`;
+  B.html([270,560,850].map((x,i)=>chair(x,i)).join(''));
+  const full=el('div',{left:0,right:0,top:620,textAlign:'center',position:'absolute'},'<span class="chip" style="background:rgba(111,168,126,.18);border:2px solid var(--sage);color:#bfe3c9">✓ every chair booked</span>',B.el);full.dataset.d=.9;
+});
+// 3 · not with discounts
+beat(13,B=>{
+  let s='';for(let r=0;r<3;r++)for(let c=0;c<6;c++)s+=`<g opacity=".45" filter="url(#gray)">${pg(170+c*148,1060+r*150,.42,{skin:(r+c)%5,hair:['short','long','curly','bun'][(r*2+c)%4],hc:(r+c)%5,shirt:r*3+c})}</g>`;
+  B.html(`<defs><filter id="gray"><feColorMatrix type="saturate" values="0"/></filter></defs><g data-d=".1">${s}</g>`);
+  const off=el('div',{left:0,right:0,top:560,textAlign:'center',font:'800 190px Inter',color:'var(--coral)',position:'absolute',letterSpacing:'-.03em'},'−50%',B.el);off.dataset.d=0;off.style.transformOrigin='50% 50%';
+  const st=el('div',{left:230,top:680,width:620,height:14,background:'var(--coral)',borderRadius:7,rotate:'-9deg',transformOrigin:'0 50%',position:'absolute'},null,B.el);
+  B.tick(lt=>{st.style.scale=`${P(lt,.35,.35)} 1`});
+});
+// 4 · three simple things
+beat(16,B=>{
+  [['1','var(--lav)','Book the<br>next visit'],['2','var(--sand)','Remind<br>the day before'],['3','var(--coral)','Win back<br>old patients']].forEach((c,i)=>{
+    const e=el('div',{left:90+i*310,top:720,width:280,height:420,borderRadius:28,background:'rgba(255,255,255,.06)',border:'2px solid rgba(255,255,255,.14)',position:'absolute',display:'flex',flexDirection:'column',alignItems:'center',paddingTop:50},
+     `<div style="font:700 150px/1 Inter;color:${c[1]}">${c[0]}</div><div style="font:600 32px/1.2 Inter;text-align:center;margin-top:40px;color:#E7ECF5">${c[2]}</div>`,B.el);e.dataset.d=.2+i*.25;e.style.transformOrigin='50% 50%'});
+});
+// 5 · next appointment phone
+function phoneHTML(inner,{x=360,y=520,w=360,h=700}={}){return `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:52px;background:#0C1018;padding:16px;box-shadow:0 30px 80px rgba(0,0,0,.5)"><div style="width:100%;height:100%;border-radius:40px;background:#1F2B40;overflow:hidden;position:relative">${inner}</div></div>`}
+function hand(B,x,y,d){const h=el('div',{left:x,top:y,width:150,height:420,position:'absolute'},`<div style="position:absolute;left:30px;top:140px;width:110px;height:300px;border-radius:40px;background:#3B5576"></div><div style="position:absolute;left:0;top:40px;width:70px;height:150px;border-radius:35px;background:#E3AD84"></div>${[0,1,2,3].map(i=>`<div style="position:absolute;left:${92}px;top:${i*44}px;width:70px;height:40px;border-radius:20px;background:#E3AD84"></div>`).join('')}`,B.el);h.dataset.d=d;return h}
+beat(20,B=>{
+  const days=['M','T','W','T','F'];let cal='';for(let i=0;i<15;i++)cal+=`<div style="height:46px;border-radius:10px;background:${i==8?'var(--lav)':'rgba(255,255,255,.08)'};display:flex;align-items:center;justify-content:center;font:500 20px Inter;color:${i==8?'#141A26':'#9fb0c8'}">${10+i}</div>`;
+  const ph=el('div',{position:'absolute',inset:0},phoneHTML(`<div style="padding:40px 30px;font-family:Inter"><div style="font:700 34px Inter">Schedule</div><div style="font:400 20px Inter;color:#9fb0c8;margin:6px 0 22px">Maple Smile Dental</div>
+   <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px">${days.map(d=>`<div style="text-align:center;font:600 18px Inter;color:#9fb0c8">${d}</div>`).join('')}</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">${cal}</div>
+   <div class="nb" style="margin-top:28px;border-radius:18px;background:rgba(111,168,126,.18);border:2px solid var(--sage);padding:16px 18px;font:600 22px Inter;color:#cdebd5;opacity:0">✓ Next visit booked<div style="font:400 18px 'IBM Plex Mono';color:#9fcfab;margin-top:6px">Thu · 6 months · 10:30</div></div></div>`,{x:360,y:560}),B.el);ph.dataset.d=0;ph.style.transformOrigin='50% 100%';
+  hand(B,690,760,.1);
+  const nb=ph.querySelector('.nb');B.tick(lt=>{const k=P(lt,WT(26)-WT(20),.4);nb.style.opacity=k;nb.style.translate=`0 ${(1-k)*16}px`});
+});
+// 6 · walks out: "I'll call you to book"
+beat(28,B=>{
+  B.html(`<g data-d="0"><rect x="660" y="980" width="220" height="410" rx="8" fill="#D9C29A"/><rect x="680" y="1000" width="180" height="370" rx="6" fill="#CDB487"/><circle cx="840" cy="1190" r="11" fill="#7A6040"/><rect x="705" y="930" width="130" height="38" rx="6" fill="#3D9A8B"/><text x="770" y="957" text-anchor="middle" font-family="Inter" font-weight="700" font-size="24" fill="#fff">EXIT</text></g>`);
+  B.html(`<g class="walker" data-d=".05">${pg(400,1390,.95,{skin:1,hair:'short',hc:0,shirt:0})}</g>`);
+  const bub=el('div',{left:150,top:700,position:'absolute',background:'#fff',color:'#141A26',borderRadius:30,padding:'26px 34px',font:'600 40px Inter'},'“I\'ll call you to book!”<div style="position:absolute;left:150px;bottom:-22px;width:0;height:0;border-left:22px solid transparent;border-right:22px solid transparent;border-top:24px solid #fff"></div>',B.el);
+  const wk=B.svg.querySelector('.walker');const t0=WT(33)-WT(28),t1=WT(38)-WT(28);
+  B.tick(lt=>{const k=P(lt,t0,.35);bub.style.opacity=k*(1-P(lt,t1+.9,.4));bub.style.scale=lerp(.85,1,eob(clamp((lt-t0)/.35)));
+    const w=P(lt,t1+.3,1.0);wk.style.translate=`${w*300}px 0`;wk.style.opacity=lt<.05?0:1-w*.95});
+  const nv=el('div',{left:0,right:0,top:1470,textAlign:'center',font:'600 34px Inter',color:'var(--coral)',position:'absolute'},'…and they never do.',B.el);nv.dataset.d=t1+.2;
+});
+// 7 · schedule fills up, lose best patients
+beat(42,B=>{
+  const card=el('div',{left:230,top:640,width:620,height:520,borderRadius:22,background:'#F4F6FA',position:'absolute',padding:'26px 30px',color:'#141A26'},`<div style="font:700 26px Inter;letter-spacing:.18em;text-align:center;margin-bottom:20px">SCHEDULE</div><div class="g" style="display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,72px);gap:10px"></div>`,B.el);card.dataset.d=0;card.style.transformOrigin='50% 50%';
+  const g=card.querySelector('.g');const cols=['#8E86F0','#6C8EBF','#3D9A8B','#F2C46D','#E07A5F'];const order=[...Array(25).keys()].sort((a,b)=>((a*37)%25)-((b*37)%25));
+  const cells=[...Array(25)].map(()=>el('div',{borderRadius:10,background:'#E3E8F0'},null,g));
+  B.tick(lt=>order.forEach((ci,n)=>{const on=lt>.25+n*.05;cells[ci].style.background=on?cols[ci%5]:'#E3E8F0'}));
+  B.html(`<g class="ghost" data-d="${WT(47)-WT(42)}">${pg(540,1560,.7,{skin:2,hair:'long',hc:1,shirt:3,mood:'flat'})}</g>`);
+  const gh=B.svg.querySelector('.ghost');B.tick(lt=>{const k=P(lt,WT(48)-WT(42)+.2,1.0);gh.style.filter=`grayscale(${k})`;gh.style.opacity=lt<WT(47)-WT(42)?0:1-k*.75});
+});
+// 8 · the ones who already trust you
+beat(52,B=>{
+  const ppl=[[350,1180,.62,{skin:3,hair:'curly',hc:2,shirt:1}],[730,1180,.62,{skin:0,hair:'bun',hc:4,shirt:4}],[220,1400,.72,{skin:1,hair:'short',hc:0,shirt:0,glasses:true}],[540,1400,.72,{skin:4,hair:'long',hc:2,shirt:3}],[860,1400,.72,{skin:2,hair:'short',hc:1,shirt:2}]];
+  B.html(ppl.map((p,i)=>`<g data-d="${i*.1}">${pg(p[0],p[1],p[2],p[3])}</g><g data-d="${(WT(55)-WT(52))+i*.12}" data-o="50% 50%" transform="translate(${p[0]+(i%2?-60:60)} ${p[1]-p[2]*300})"><path d="M0 -26 L7 -7 L26 0 L7 7 L0 26 L-7 7 L-26 0 L-7 -7Z" fill="var(--cream)"/></g>`).join(''));
+  const tag=el('div',{left:0,right:0,top:1500,textAlign:'center',position:'absolute'},'<span class="chip" style="background:rgba(142,134,240,.16);border:2px solid var(--lav);color:#d6d2ff">already trust you · already paid you</span>',B.el);tag.dataset.d=WT(55)-WT(52)+.4;
+});
+// 9 · -1 hour: empty chair
+beat(58,B=>{
+  B.html(`<g data-d=".1" transform="translate(470 1390) scale(1.3)"><rect x="-40" y="-20" width="80" height="20" rx="6" fill="#9FB0C8"/><rect x="-10" y="-120" width="20" height="100" fill="#9FB0C8"/><path d="M-120 -120 H90 Q110 -120 110 -140 L110 -150 H-120Z" fill="#DCE3EE"/><path d="M-120 -150 L-150 -330 Q-152 -350 -132 -350 L-112 -350 L-90 -150Z" fill="#DCE3EE"/><path d="M60 -150 L60 -380 Q60 -400 80 -400 L170 -400" stroke="#9FB0C8" stroke-width="10" fill="none"/><path d="M150 -420 h60 l-10 40 h-40z" fill="#DCE3EE"/></g>`);
+  B.html(`<g data-d=".25" data-o="50% 50%"><circle cx="800" cy="760" r="92" fill="#F4F6FA"/><circle cx="800" cy="760" r="92" fill="none" stroke="#141A26" stroke-width="6"/><line class="hh" x1="800" y1="760" x2="800" y2="712" stroke="#141A26" stroke-width="9" stroke-linecap="round"/><line class="mh" x1="800" y1="760" x2="845" y2="760" stroke="var(--coral)" stroke-width="6" stroke-linecap="round"/></g>`);
+  const h=el('div',{left:120,top:640,font:'800 120px Inter',color:'var(--coral)',rotate:'-6deg',position:'absolute',letterSpacing:'-.03em'},'−1 HOUR',B.el);h.dataset.d=WT(63)-WT(58);h.style.transformOrigin='50% 50%';
+  const ns=el('div',{left:330,top:1450,position:'absolute'},'<span class="chip mono" style="font-family:\'IBM Plex Mono\';font-weight:500;background:rgba(255,138,122,.14);border:2px solid var(--coral);color:#ffc4bb">10:00 · no-show</span>',B.el);ns.dataset.d=.6;
+  const mh=B.svg.querySelector('.mh');B.tick(lt=>mh.setAttribute('transform',`rotate(${lt*240} 800 760)`));
+});
+// 10 · the day before: lock screen + text + confirm
+beat(68,B=>{
+  const ph=el('div',{position:'absolute',inset:0},phoneHTML(`<div style="position:absolute;inset:0;background:linear-gradient(180deg,#2A3A5A,#1B2438)"></div><div style="position:relative;text-align:center;padding-top:70px"><div style="font:500 22px Inter;color:#c9d3e6">Monday · the day before</div><div style="font:600 128px/1.1 Inter;letter-spacing:-.02em">6:00</div></div>
+   <div class="nt" style="position:absolute;left:14px;right:14px;top:290px;border-radius:26px;background:rgba(244,246,250,.97);color:#141A26;padding:20px 22px;opacity:0"><div style="display:flex;align-items:center;gap:10px;font:600 17px Inter;color:#5b6b88"><span style="width:28px;height:28px;border-radius:8px;background:var(--ink);display:inline-block"></span>MAPLE SMILE DENTAL · now</div><div style="font:500 24px/1.3 Inter;margin:12px 0 16px">Hi! You're booked tomorrow at 10:00. Can you confirm?</div><div style="display:flex;gap:10px"><div class="cf" style="flex:1;text-align:center;border-radius:14px;padding:12px 0;font:600 21px Inter;background:#DCE3EE">Confirm</div><div style="flex:1;text-align:center;border-radius:14px;padding:12px 0;font:600 21px Inter;background:#DCE3EE">Reschedule</div></div></div>
+   <div class="ok" style="position:absolute;left:14px;right:14px;top:560px;text-align:center;opacity:0"><span style="display:inline-block;border-radius:999px;background:var(--sage);padding:12px 26px;font:600 24px Inter">✓ Confirmed</span></div>`,{x:360,y:540}),B.el);ph.dataset.d=0;ph.style.transformOrigin='50% 100%';
+  hand(B,690,740,.1);
+  const nt=ph.querySelector('.nt'),cf=ph.querySelector('.cf'),ok=ph.querySelector('.ok');const tn=WT(76)-WT(68)-.1,tc=WT(84)-WT(68)+.3;
+  B.tick(lt=>{const k=P(lt,tn,.4);nt.style.opacity=k;nt.style.translate=`0 ${(1-k)*-40}px`;const c=lt>tc;cf.style.background=c?'var(--sage)':'#DCE3EE';cf.style.color=c?'#fff':'#141A26';const o=P(lt,tc+.15,.35);ok.style.opacity=o;ok.style.translate=`0 ${(1-o)*12}px`});
+  el('div',{left:0,right:0,top:1820,textAlign:'center',font:'400 19px "IBM Plex Mono"',color:'rgba(255,255,255,.35)',position:'absolute'},'Illustrative example · sample clinic',B.el);
+});
+// 11 · most clinics skip it
+beat(85,B=>{
+  const bld=(x,i,mark)=>`<g data-d="${i*.15}" transform="translate(${x} 1390)"><rect x="-120" y="-330" width="240" height="330" fill="#F4F6FA"/><rect x="-130" y="-345" width="260" height="22" fill="#CBD5E3"/>${[0,1].map(r=>[0,1].map(c=>`<rect x="${-90+c*100}" y="${-290+r*120}" width="80" height="90" rx="4" fill="#9CC3E6"/>`).join('')).join('')}<rect x="-30" y="-70" width="60" height="70" fill="#5B6B88"/><g transform="translate(0 -400) scale(.9)"><path d="M0 -30c-8-8-26-5-26 13 0 13 6 18 7 33 1 8 7 8 9-2 1-7 4-11 10-11s9 4 10 11c2 10 8 10 9 2 1-15 7-20 7-33 0-18-18-21-26-13z" fill="#fff" stroke="#CBD5E3" stroke-width="3"/></g>
+   <g data-d="${WT(91)-WT(85)+i*.15}" data-o="50% 50%" transform="translate(95 -330)"><circle r="40" fill="${mark?'var(--sage)':'#5B6B88'}"/><text y="14" text-anchor="middle" font-size="40" font-weight="700" fill="#fff" font-family="Inter">${mark?'✓':'✕'}</text></g></g>`;
+  B.html(bld(250,0,false)+bld(540,1,false)+bld(830,2,true));
+  const t=el('div',{left:0,right:0,top:1480,textAlign:'center',font:'500 26px "IBM Plex Mono"',color:'rgba(255,255,255,.6)',position:'absolute'},'no reminder · no reminder · <span style="color:#bfe3c9">reminder sent</span>',B.el);t.dataset.d=WT(91)-WT(85)+.5;
+});
+// 12 · busy patients forget
+beat(93,B=>{
+  B.html(`<g class="fp" data-d="0">${pg(540,1420,1.3,{skin:3,hair:'curly',hc:2,shirt:3,mood:'flat'})}</g>`);
+  const icons=[[230,760,'🏠'],[400,640,'🚗'],[700,640,'🛒'],[850,780,'💼'],[190,1000,'📱'],[880,1010,'👶']];
+  icons.forEach((ic,i)=>{const e=el('div',{left:ic[0]-55,top:ic[1]-55,width:110,height:110,borderRadius:'50%',background:'#F4F6FA',position:'absolute',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'52px'},ic[2],B.el);e.dataset.d=.15+i*.12;e.style.transformOrigin='50% 50%';
+    B.tick(lt=>{e.style.translate=`0 ${Math.sin(lt*2.4+i)*10}px`})});
+  const v=el('div',{left:620,top:1120,position:'absolute',borderRadius:18,background:'#1F2B40',border:'2px solid rgba(255,255,255,.2)',padding:'14px 22px',font:'500 24px Inter'},'Your visit<div class="mono" style="font:500 34px \'IBM Plex Mono\'">10:00</div>',B.el);v.dataset.d=.5;
+  const tf=WT(103)-WT(93);B.tick(lt=>{if(lt>tf){const k=P(lt,tf,.6);v.style.opacity=1-k;v.style.filter=`blur(${k*6}px)`}});
+  const fg=B.svg.querySelector('.fp');B.tick(lt=>{fg.style.opacity=lt<0?0:1});
+});
+// 13 · haven't been in for months
+beat(104,B=>{
+  B.html(`<g data-d="0">${pg(540,1420,1.25,{skin:1,hair:'short',hc:1,shirt:1,glasses:true})}</g>`);
+  const cal=el('div',{left:700,top:700,width:170,height:190,borderRadius:22,background:'#F4F6FA',color:'#141A26',position:'absolute',overflow:'hidden',textAlign:'center'},'<div style="background:var(--coral);color:#fff;font:700 22px Inter;letter-spacing:.14em;padding:10px 0">MONTHS</div><div class="n" style="font:700 100px/1.25 Inter">1</div>',B.el);cal.dataset.d=WT(110)-WT(104);cal.style.transformOrigin='50% 50%';
+  const n=cal.querySelector('.n');const t0=WT(110)-WT(104);B.tick(lt=>{n.textContent=1+Math.round(5*P(lt,t0+.2,1.2))});
+  const lv=el('div',{left:0,right:0,top:1490,textAlign:'center',position:'absolute'},'<span class="chip mono" style="font-family:\'IBM Plex Mono\';font-weight:500;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.2);color:#cdd6e4">last visit · 6 months ago · no contact</span>',B.el);lv.dataset.d=t0+1.2;
+});
+// 14 · text them too → booked
+beat(112,B=>{
+  const box=el('div',{left:110,right:110,top:560,height:900,borderRadius:40,background:'#F4F6FA',position:'absolute',color:'#141A26',padding:'34px 40px'},
+   `<div style="display:flex;align-items:center;gap:18px;border-bottom:1px solid #dde3ec;padding-bottom:24px"><div style="width:70px;height:70px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;color:#fff;font:700 26px Inter">MS</div><div><div style="font:600 30px Inter">Maple Smile Dental</div><div style="font:400 22px Inter;color:#76839A">Text message</div></div></div>
+   <div class="m1" style="margin-top:40px;margin-left:auto;max-width:640px;background:var(--indigo);color:#fff;border-radius:34px 34px 8px 34px;padding:24px 30px;font:500 32px/1.3 Inter;opacity:0">Hi Dana! You're due for a cleaning. Does Thursday or Friday work?</div>
+   <div class="ty" style="margin-top:26px;width:130px;background:#E3E8F0;border-radius:34px;padding:22px;display:flex;gap:12px;justify-content:center;opacity:0"><i></i><i></i><i></i></div>
+   <div class="m2" style="margin-top:26px;max-width:560px;background:#E3E8F0;border-radius:34px 34px 34px 8px;padding:24px 30px;font:500 32px/1.3 Inter;opacity:0">Thursday works! 🙌</div>
+   <div class="bk" style="margin-top:40px;text-align:center;opacity:0"><span style="display:inline-block;border-radius:999px;background:var(--sage);color:#fff;padding:16px 32px;font:600 30px Inter">✓ Booked · Thu 10:30</span></div>`,B.el);box.dataset.d=0;box.style.transformOrigin='50% 50%';
+  box.querySelectorAll('.ty i').forEach(i=>Object.assign(i.style,{width:'16px',height:'16px',borderRadius:'50%',background:'#76839A',display:'block'}));
+  const q=s=>box.querySelector(s);const t1=WT(116)-WT(112)+.1,t2=WT(126)-WT(112)-1.0;
+  B.tick(lt=>{const sh=(e,a)=>{const k=P(lt,a,.35);e.style.opacity=k;e.style.translate=`0 ${(1-k)*14}px`};
+    sh(q('.m1'),t1);const ty=q('.ty');ty.style.opacity=(lt>t2-1.2&&lt<t2)?1:0;ty.style.display=lt<t2?'flex':'none';[...ty.children].forEach((c,i)=>c.style.opacity=.35+.65*Math.max(0,Math.sin(lt*9-i)));
+    sh(q('.m2'),t2);sh(q('.bk'),t2+.45)});
+});
+// 15 · revenue sleeping
+beat(126,B=>{
+  const stack=(x,n,d)=>`<g data-d="${d}">${[...Array(n)].map((_,i)=>`<ellipse cx="${x}" cy="${1380-i*26}" rx="80" ry="24" fill="${i%2?'#E9C46A':'#F2D38A'}" stroke="#C9A24A" stroke-width="3"/>`).join('')}</g>`;
+  B.html(stack(330,5,.1)+stack(540,8,.2)+stack(750,6,.3));
+  const a=el('div',{left:0,right:0,top:700,textAlign:'center',font:'800 170px Inter',color:'var(--lav)',position:'absolute',letterSpacing:'-.02em'},'ASLEEP',B.el);a.dataset.d=WT(128)-WT(126);a.style.transformOrigin='50% 50%';
+  ['z','z','Z'].forEach((z,i)=>{const e=el('div',{left:820+i*50,top:640-i*70,font:`800 ${50+i*20}px Inter`,color:'#cdd6e4',position:'absolute'},z,B.el);B.tick(lt=>{const d=WT(128)-WT(126)+.3+i*.25;const k=P(lt,d,.4);e.style.opacity=k*(.6+.4*Math.sin(lt*3+i));e.style.translate=`0 ${-lt*8}px`})});
+  const l=el('div',{left:0,right:0,top:1470,textAlign:'center',font:'500 28px "IBM Plex Mono"',color:'rgba(255,255,255,.6)',position:'absolute'},'in your patient list · right now',B.el);l.dataset.d=WT(131)-WT(126);
+});
+// 16 · dozens of patients a day
+beat(135,B=>{
+  let s='',n=0;for(let r=0;r<6;r++)for(let c=0;c<7;c++){s+=`<g data-d="${.15+n*.028}">${pg(150+c*130,760+r*130,.4,{skin:(r*3+c)%5,hair:['short','long','curly','bun','short'][(r+c*2)%5],hc:(r+c)%5,shirt:r*2+c})}</g>`;n++}
+  B.html(s);
+});
+// 17 · front desk overwhelmed
+function desk(B,mood,calm){
+  B.html(`<g data-d="0">${pg(540,1270,1.05,{skin:4,hair:'bun',hc:2,shirt:1,mood})}</g><g data-d="0"><rect x="160" y="1250" width="760" height="150" rx="12" fill="#E8D3AE"/><rect x="160" y="1250" width="760" height="22" rx="8" fill="#F4E4C6"/><rect x="560" y="1170" width="160" height="90" rx="10" fill="#1F2B40"/><rect x="575" y="1182" width="130" height="64" rx="6" fill="#6C8EBF"/></g>`);
+}
+beat(144,B=>{
+  desk(B,'open');
+  const spots=[[200,720],[330,560],[790,580],[880,760],[160,960],[900,980],[560,520]];
+  spots.forEach((p,i)=>{const isPhone=i%2==0;const e=el('div',{left:p[0]-56,top:p[1]-56,width:112,height:112,borderRadius:'50%',background:isPhone?'#3D9A8B':'#F4F6FA',position:'absolute',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'50px'},
+    (isPhone?'<svg width="54" height="54" viewBox="0 0 24 24"><path fill="#fff" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>':'💬')+`<div style="position:absolute;right:-4px;top:-4px;width:38px;height:38px;border-radius:50%;background:#E5384D;color:#fff;font:700 20px Inter;display:flex;align-items:center;justify-content:center">${i+1}</div>`,B.el);
+    e.dataset.d=.1+i*.32;e.style.transformOrigin='50% 50%';B.tick(lt=>{e.style.rotate=(isPhone?Math.sin(lt*30+i)*6:0)+'deg'})});
+});
+// 18 · not on them → calm
+beat(156,B=>{desk(B,'calm');
+  const r=el('div',{left:0,right:0,top:820,textAlign:'center',position:'absolute'},'<span class="chip" style="background:rgba(111,168,126,.16);border:2px solid var(--sage);color:#bfe3c9">front desk: focused on patients</span>',B.el);r.dataset.d=.5;});
+// 19 · AI receptionist
+beat(165,B=>{
+  const ic=el('div',{left:440,top:560,width:200,height:200,borderRadius:48,background:'#F4F6FA',position:'absolute',display:'flex',alignItems:'center',justifyContent:'center'},`<svg width="120" height="120" viewBox="0 0 64 64"><path d="M32 12c-7-7-22-4-22 11 0 11 5 15 6 28 1 7 6 7 8-2 1-6 3-9 8-9s7 3 8 9c2 9 7 9 8 2 1-13 6-17 6-28 0-15-15-18-22-11z" fill="#141A26"/></svg><div style="position:absolute;right:18px;top:18px;width:30px;height:30px;border-radius:50%;background:var(--lav)"></div>`,B.el);ic.dataset.d=0;ic.style.transformOrigin='50% 50%';
+  const tt=el('div',{left:0,right:0,top:800,textAlign:'center',position:'absolute'},'<div style="font:700 64px Inter">AI <span style="color:var(--lav)">Receptionist</span></div><div style="font:500 22px Inter;letter-spacing:.24em;color:rgba(255,255,255,.55);margin-top:8px">BY NORTHAI</div>',B.el);tt.dataset.d=WT(172)-WT(165)-.1;
+  ['Books the next visit','Sends the day-before reminder','Wakes up overdue patients','Answers the phone after hours'].forEach((x,i)=>{const e=el('div',{left:200,width:680,top:990+i*104,position:'absolute',borderRadius:18,background:'rgba(255,255,255,.06)',border:'2px solid rgba(255,255,255,.14)',padding:'20px 28px',font:'600 32px Inter',display:'flex',alignItems:'center',gap:20},`<span style="width:44px;height:44px;border-radius:50%;background:var(--sage);display:flex;align-items:center;justify-content:center;font-size:26px">✓</span>${x}`,B.el);e.dataset.d=WT(172)-WT(165)+.4+i*.32;e.style.transformOrigin='0 50%'});
+});
+// 20 · Comment "AI" → DM
+beat(174,B=>{
+  B.html(`<g opacity=".3" style="filter:blur(12px)">${pg(540,1960,1.5,{skin:2,hair:'short',hc:0,shirt:2})}</g>`);
+  const hd=el('div',{left:0,right:0,top:580,textAlign:'center',position:'absolute',font:'700 46px Inter'},'<span style="display:inline-flex;width:64px;height:64px;border-radius:16px;background:#F4F6FA;vertical-align:middle;margin-right:16px;align-items:center;justify-content:center"><svg width="40" height="40" viewBox="0 0 64 64"><path d="M32 12c-7-7-22-4-22 11 0 11 5 15 6 28 1 7 6 7 8-2 1-6 3-9 8-9s7 3 8 9c2 9 7 9 8 2 1-13 6-17 6-28 0-15-15-18-22-11z" fill="#141A26"/></svg></span>AI <span style="color:var(--lav)">Receptionist</span>',B.el);hd.dataset.d=0;
+  const inp=el('div',{left:140,right:140,top:720,height:100,borderRadius:50,background:'#F4F6FA',position:'absolute',display:'flex',alignItems:'center',padding:'0 30px',gap:18,color:'#141A26',font:'500 36px Inter'},'<span style="width:52px;height:52px;border-radius:50%;background:#E3AD84;flex:none"></span><span class="tx" style="color:#9aa6ba">Add a comment…</span><span class="cr" style="width:3px;height:40px;background:#141A26"></span><span style="margin-left:auto;width:52px;height:52px;border-radius:50%;background:#141A26;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px">➤</span>',B.el);inp.dataset.d=.15;inp.style.transformOrigin='50% 50%';
+  const tx=inp.querySelector('.tx'),cr=inp.querySelector('.cr');const ta=WT(178)-WT(174)+.2;
+  const dm=el('div',{left:140,right:140,top:870,borderRadius:30,background:'#F4F6FA',position:'absolute',color:'#141A26',padding:'28px 32px',opacity:0},`<div style="display:flex;align-items:center;gap:14px;font:600 26px Inter"><span style="width:52px;height:52px;border-radius:14px;background:var(--ink);display:inline-flex;align-items:center;justify-content:center;color:#fff;font:700 18px Inter">N</span>NorthAI<span style="font-weight:400;color:#76839A;font-size:22px">· sent you a message</span></div><div style="font:500 32px/1.3 Inter;margin:18px 0 22px">Hi 👋 Want to see how an AI receptionist would work in your clinic?</div><div style="display:flex;gap:14px"><div style="flex:1;text-align:center;border-radius:999px;background:var(--indigo);color:#fff;padding:16px;font:600 26px Inter">Dental clinic</div><div style="flex:1;text-align:center;border-radius:999px;border:2px solid #141A26;padding:14px;font:600 26px Inter">Other business</div></div>`,B.el);
+  const brand=el('div',{left:0,right:0,top:1230,textAlign:'center',position:'absolute',opacity:0},'<div style="font:500 80px Karla">NorthAI</div><div style="font:400 32px \'IBM Plex Mono\';color:rgba(255,255,255,.6);margin-top:8px">getnorthai.ca</div>',B.el);
+  const tdm=WT(180)-WT(174)-.2,tb=VO_END-WT(174)+.1;
+  B.tick(lt=>{const typed=lt<ta?'':lt<ta+.18?'A':'AI';tx.textContent=typed||'Add a comment…';tx.style.color=typed?'#141A26':'#9aa6ba';cr.style.opacity=(Math.floor(lt*2.5)%2==0&&lt<tdm)?1:0;
+    const k=P(lt,tdm,.45);dm.style.opacity=k;dm.style.translate=`0 ${(1-k)*30}px`;const b=P(lt,tb,.6);brand.style.opacity=b;brand.style.translate=`0 ${(1-b)*16}px`});
+});
+beats.forEach(wirePops);
+beats.forEach((B,i)=>{B.end=i<beats.length-1?beats[i+1].start:TOTAL+1});
+
+/* ---------- karaoke captions ---------- */
+const KEY=new Set(['dental','clinic','full','discounts','three','next','appointment','call','book','never','best','trust','no-show','hour','text','tomorrow','confirm','simple','forget','months','cleaning','revenue','sleeping','dozens','phone','ai','receptionist','comment']);
+const chunks=[];{let cur=[];W.forEach((w,i)=>{cur.push(i);const end=/[.,?!"]$/.test(w[0]);if((end&&cur.length>=3)||cur.length>=5||(end&&/[.?!]"?$/.test(w[0]))){chunks.push(cur);cur=[]}});if(cur.length)chunks.push(cur)}
+const cap=el('div',null,'',stage,'cap');
+let lastChunk=-1;
+tick(t=>{let ci=-1;chunks.forEach((c,i)=>{if(t>=W[c[0]][1]-.08)ci=i});
+  if(t>VO_END+.4)ci=-1;
+  if(ci!==lastChunk){lastChunk=ci;cap.innerHTML=ci<0?'':chunks[ci].map(i=>{const raw=W[i][0];const k=KEY.has(raw.toLowerCase().replace(/[^a-z\-]/g,''));return `<span class="w${k?' k':''}" data-i="${i}">${raw.replace(/[",]/g,'').replace(/\.$/,'')}</span>`}).join('')}
+  cap.querySelectorAll('.w').forEach(s=>{const i=+s.dataset.i;const on=t>=W[i][1]-.05;s.style.opacity=on?1:.28;s.style.translate=`0 ${on?0:6}px`})});
+
+/* ---------- beat visibility ---------- */
+tick(t=>beats.forEach(B=>{const on=t>=B.start-.02&&t<B.end+.18;B.el.style.display=on?'block':'none';if(!on)return;
+  const lt=t-B.start;const inK=P(lt,0,.3),outK=1-Lin(t,B.end,.18);B.el.style.opacity=Math.min(inK,outK);B.el.style.translate=`0 ${(1-inK)*20}px`;
+  B.ticks.forEach(f=>f(lt));B.svg.querySelectorAll('.per').forEach((p,j)=>p.style.translate=`0 ${Math.sin(lt*2+j*.9)*3}px`)}));
+
+window.DUR=TOTAL;
+window.render=t=>ticks.forEach(f=>f(t));
+window.render(0);document.fonts.ready.then(()=>{window.READY=true});
+</script></body></html>
