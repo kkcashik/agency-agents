@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>NorthAI — AI Receptionist for Clinics</title>
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2)}
+@font-face{font-family:Inter;font-weight:500;src:url(../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2)}
+@font-face{font-family:Inter;font-weight:600;src:url(../node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2)}
+@font-face{font-family:Inter;font-weight:700;src:url(../node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2)}
+@font-face{font-family:Karla;font-weight:500;src:url(../node_modules/@fontsource/karla/files/karla-latin-500-normal.woff2)}
+@font-face{font-family:'IBM Plex Mono';font-weight:400;src:url(../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2)}
+@font-face{font-family:'IBM Plex Mono';font-weight:500;src:url(../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2)}
+:root{--ink:#2B3444;--deep:#141A26;--mist:#EDF1F7;--slate:#76839A;--indigo:#4B42C8;--lav:#8E86F0;--sand:#F2C46D;--coral:#FF8A7A;--sage:#6FA87E;--cream:#F4EBD8}
+*{box-sizing:border-box}html,body{margin:0;background:#000}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--deep);font-family:Inter,sans-serif;color:#fff}
+.abs{position:absolute}.full{position:absolute;inset:0}
+.mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+svg{overflow:visible}
+.beat{position:absolute;inset:0;opacity:0}
+.pop{opacity:0}
+.cap{position:absolute;left:60px;right:60px;top:150px;text-align:center;font:700 54px/1.25 Inter;letter-spacing:-.01em}
+.cap .w{display:inline-block;margin:0 .13em;padding:0 .12em;border-radius:10px}
+.cap .k{background:var(--lav);color:var(--deep)}
+.chip{display:inline-flex;align-items:center;gap:16px;border-radius:999px;padding:18px 30px;font:600 34px Inter}
+</style></head><body><div id="stage"></div>
+<script src="timing.js"></script>
+<script>
+/* ---------- utils ---------- */
+const clamp=x=>x<0?0:x>1?1:x,eo=x=>1-Math.pow(1-x,3),eob=x=>{const c=1.4;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const P=(t,a,d)=>eo(clamp((t-a)/d)),Lin=(t,a,d)=>clamp((t-a)/d),lerp=(a,b,k)=>a+(b-a)*k;
+const UNITLESS={opacity:1,scale:1,lineHeight:1,zIndex:1,flex:1,fontWeight:1};
+function el(tag,css,html,parent,cls){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;if(css)for(const k in css){const v=css[k];e.style[k]=(typeof v==='number'&&!UNITLESS[k])?v+'px':v}if(parent)parent.appendChild(e);return e}
+const stage=document.getElementById('stage');
+const W=WORDS, WT=i=>W[i][1];
+const VO_END=W[W.length-1][2], TOTAL=Math.ceil((VO_END+2.6)*10)/10;
+const ticks=[];const tick=f=>ticks.push(f);
+
+/* ---------- people ---------- */
+const SK=['#F2C7A5','#E3AD84','#C68856','#9A6440','#6B4229'],HC=['#2A1C14','#4A2F1E','#151515','#7A4B2A','#B98B4E'],SH=['#E07A5F','#3D9A8B','#6C8EBF','#8E86F0','#F2C46D','#5B6B88','#D96C8A'];
+function person({skin=0,hair='short',hc=0,shirt=0,mood='smile',glasses=false}={}){
+  const s=SK[skin],h=HC[hc],c=SH[shirt%SH.length];
+  let hairBack='',hairFront='';
+  if(hair==='long')hairBack=`<path d="M-72 -205 Q-80 -110 -60 -60 L60 -60 Q80 -110 72 -205 Z" fill="${h}"/>`;
+  if(hair==='bun')hairBack=`<circle cx="0" cy="-272" r="30" fill="${h}"/>`;
+  if(hair==='curly')hairFront=[[-48,-238],[-22,-258],[8,-262],[36,-250],[56,-226],[-62,-210],[64,-200]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="28" fill="${h}"/>`).join('');
+  else if(hair!=='bald')hairFront=`<path d="M-66 -196 Q-68 -262 0 -266 Q68 -262 66 -196 Q50 -228 10 -226 Q-30 -230 -66 -196Z" fill="${h}"/>`;
+  if(hair==='long')hairFront+=`<path d="M-66 -196 Q-70 -150 -62 -120 L-52 -170Z M66 -196 Q70 -150 62 -120 L52 -170Z" fill="${h}"/>`;
+  const mouth={smile:`<path d="M-18 -150 Q0 -134 18 -150" stroke="#3a2418" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+    flat:`<path d="M-14 -146 H14" stroke="#3a2418" stroke-width="5" stroke-linecap="round"/>`,
+    sad:`<path d="M-16 -140 Q0 -154 16 -140" stroke="#3a2418" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+    open:`<ellipse cx="0" cy="-146" rx="11" ry="9" fill="#3a2418"/>`,
+    calm:`<path d="M-14 -149 Q0 -140 14 -149" stroke="#3a2418" stroke-width="5" fill="none" stroke-linecap="round"/>`}[mood];
+  const eyes=mood==='calm'?`<path d="M-34 -186 Q-24 -178 -14 -186 M14 -186 Q24 -178 34 -186" stroke="#2a1a12" stroke-width="5" fill="none" stroke-linecap="round"/>`
+    :`<circle cx="-24" cy="-186" r="11" fill="#fff"/><circle cx="24" cy="-186" r="11" fill="#fff"/><circle cx="-22" cy="-185" r="6" fill="#1a1110"/><circle cx="26" cy="-185" r="6" fill="#1a1110"/>`;
+  const gl=glasses?`<g fill="none" stroke="#1a1110" stroke-width="4"><circle cx="-24" cy="-186" r="17"/><circle cx="24" cy="-186" r="17"/><path d="M-7 -186 H7"/></g>`:'';
+  return `${hairBack}<path d="M-110 0 Q-110 -86 -40 -92 L40 -92 Q110 -86 110 0Z" fill="${c}"/><rect x="-20" y="-118" width="40" height="34" rx="10" fill="${s}"/><path d="M-20 -92 Q0 -74 20 -92" fill="${s}"/>
+  <circle cx="-66" cy="-180" r="14" fill="${s}"/><circle cx="66" cy="-180" r="14" fill="${s}"/><circle cx="0" cy="-190" r="66" fill="${s}"/>${hairFront}
+  <circle cx="-38" cy="-160" r="9" fill="#E8836B" opacity=".35"/><circle cx="38" cy="-160" r="9" fill="#E8836B" opacity=".35"/>${eyes}${gl}${mouth}`;
+}
+const pg=(x,y,s,o,extra='')=>`<g class="per" transform="translate(${x} ${y}) scale(${s})" ${extra}>${person(o)}</g>`;
+
+/* ---------- stage dressing ---------- */
+el('div',{background:'radial-gradient(1200px 900px at 50% 0%,#24304A 0%,#141A26 60%,#0E131C 100%)'},null,stage,'full');
+const beams=el('div',null,'',stage,'full');
+[[180,-14],[540,0],[900,14],[360,-6],[720,6]].forEach(([x,r],i)=>el('div',{left:x-160,top:-120,width:320,height:1560,transformOrigin:'50% 0',rotate:r+'deg',background:`linear-gradient(180deg,rgba(255,255,255,${i<3?.07:.04}) 0%,rgba(255,255,255,0) 92%)`,clipPath:'polygon(38% 0,62% 0,100% 100%,0 100%)',position:'absolute'},null,beams));
+el('div',{left:140,top:1330,width:800,height:110,borderRadius:'50%',background:'radial-gradient(closest-side,rgba(255,255,255,.12),rgba(255,255,255,0))',position:'absolute'},null,stage);
+// header
+el('div',{left:60,right:60,top:66,height:1,background:'rgba(255,255,255,.28)',position:'absolute'},null,stage);
+el('div',{left:60,top:82,position:'absolute',font:'700 21px Inter',letterSpacing:'.2em'},'NORTHAI <span style="font-weight:500;color:rgba(255,255,255,.55);letter-spacing:.14em">· AI FRONT DESK</span>',stage);
+el('div',{right:60,top:82,position:'absolute',font:'500 21px Inter',letterSpacing:'.14em',color:'rgba(255,255,255,.65)'},'FOR TORONTO CLINICS',stage);
+
+/* ---------- beats ---------- */
+const beats=[];
+function beat(wi,build){const b=el('div',null,null,stage,'beat');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('width',1080);svg.setAttribute('height',1920);svg.setAttribute('viewBox','0 0 1080 1920');svg.style.cssText='position:absolute;left:0;top:0';b.appendChild(svg);
+  const B={el:b,svg,wi,start:WT(wi),ticks:[]};B.tick=f=>B.ticks.push(f);B.html=s=>{svg.insertAdjacentHTML('beforeend',s)};beats.push(B);build(B);return B}
+// generic pop-in: any element with data-d (seconds after beat start)
+function wirePops(B){B.el.querySelectorAll('[data-d]').forEach(e=>{const d=+e.dataset.d;const isSvg=e instanceof SVGElement;
+  if(isSvg){e.style.transformBox='fill-box';e.style.transformOrigin=e.dataset.o||'50% 100%'}
+  B.tick(lt=>{const k=clamp((lt-d)/.38);e.style.opacity=k>0?Math.min(1,k*2):0;e.style.scale=lerp(.82,1,eob(k));})})}
+
+const L0=(a,b)=>WT(b)-WT(a);
+function phoneHTML(inner,{x=360,y=520,w=360,h=700}={}){return `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;border-radius:52px;background:#0C1018;padding:16px;box-shadow:0 30px 80px rgba(0,0,0,.5)"><div style="width:100%;height:100%;border-radius:40px;background:#1F2B40;overflow:hidden;position:relative">${inner}</div></div>`}
+function hand(B,x,y,d){const h=el('div',{left:x,top:y,width:150,height:420,position:'absolute'},`<div style="position:absolute;left:30px;top:140px;width:110px;height:300px;border-radius:40px;background:#3B5576"></div><div style="position:absolute;left:0;top:40px;width:70px;height:150px;border-radius:35px;background:#E3AD84"></div>${[0,1,2,3].map(i=>`<div style="position:absolute;left:92px;top:${i*44}px;width:70px;height:40px;border-radius:20px;background:#E3AD84"></div>`).join('')}`,B.el);h.dataset.d=d;return h}
+function desk(B,mood){B.html(`<g data-d="0">${pg(540,1270,1.05,{skin:4,hair:'bun',hc:2,shirt:1,mood})}</g><g data-d="0"><rect x="160" y="1250" width="760" height="150" rx="12" fill="#E8D3AE"/><rect x="160" y="1250" width="760" height="22" rx="8" fill="#F4E4C6"/><rect x="560" y="1170" width="160" height="90" rx="10" fill="#1F2B40"/><rect x="575" y="1182" width="130" height="64" rx="6" fill="#6C8EBF"/></g>`)}
+const illus=B=>el('div',{left:0,right:0,top:1820,textAlign:'center',font:'400 19px "IBM Plex Mono"',color:'rgba(255,255,255,.35)',position:'absolute'},'Illustrative example · sample clinic',B.el);
+const chipEl=(B,html,top,d,css='')=>{const e=el('div',{left:0,right:0,top,textAlign:'center',position:'absolute'},html,B.el);e.dataset.d=d;return e};
+const VERTS=[['✨','MED SPA','#F2C46D'],['🏃','PHYSIO','#6FA87E'],['🦴','CHIRO','#8E86F0'],['👁️','EYE CLINIC','#6C8EBF'],['👂','HEARING','#FF8A7A']];
+
+// 1 · which clinics
+beat(0,B=>{
+  const pos=[[90,470],[570,470],[90,720],[570,720],[330,970]],wis=[0,2,3,4,6];
+  VERTS.forEach((v,i)=>{const e=el('div',{left:pos[i][0],top:pos[i][1],width:420,height:200,border:`5px solid ${v[2]}`,borderRadius:28,position:'absolute',display:'flex',alignItems:'center',justifyContent:'center',gap:20,color:v[2],boxShadow:`0 0 34px ${v[2]}66,inset 0 0 24px ${v[2]}33`,textShadow:`0 0 16px ${v[2]}aa`,font:'800 44px Inter'},`<span style="font-size:60px;text-shadow:none">${v[0]}</span>${v[1]}`,B.el);e.dataset.d=L0(0,wis[i])-.05;e.style.transformOrigin='50% 50%'});
+  const tor=el('div',{left:0,right:0,top:1210,textAlign:'center',font:'500 26px "IBM Plex Mono"',letterSpacing:'.3em',color:'rgba(244,235,216,.75)',position:'absolute'},'TORONTO CLINICS',B.el);tor.dataset.d=L0(0,14);
+  const ppl=[[200,0,'short',0,0],[340,2,'long',1,3],[480,4,'curly',2,1],[620,1,'bun',3,4],[760,3,'short',2,2],[900,0,'long',4,6]];
+  B.html(ppl.map((p,i)=>`<g data-d="${L0(0,15)+i*.07}">${pg(p[0],1560,.6,{skin:p[1],hair:p[2],hc:p[3],shirt:p[4]})}</g>`).join(''));
+});
+// 2 · missed calls → books elsewhere
+beat(19,B=>{
+  const notes=[['7:42 PM',0],['12:18 PM',L0(19,22)],['3:05 PM',L0(19,25)]].map((n,i)=>`<div class="nt" data-t="${n[1]}" style="margin:0 0 14px;border-radius:22px;background:rgba(244,246,250,.96);color:#141A26;padding:16px 18px;opacity:0;display:flex;gap:14px;align-items:center"><span style="width:40px;height:40px;border-radius:50%;background:#E5384D;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px">✕</span><div><div style="font:600 21px Inter">Missed call</div><div style="font:400 17px 'IBM Plex Mono';color:#5b6b88">(416) ••• •••• · ${n[0]}</div></div></div>`).join('');
+  const ph=el('div',{position:'absolute',inset:0},phoneHTML(`<div style="position:absolute;inset:0;background:linear-gradient(180deg,#2A3A5A,#1B2438)"></div><div style="position:relative;padding:60px 16px 0"><div style="text-align:center;font:500 22px Inter;color:#c9d3e6;margin-bottom:26px">Front desk phone</div>${notes}</div>`,{x:360,y:520}),B.el);ph.dataset.d=0;ph.style.transformOrigin='50% 100%';
+  hand(B,690,720,.1);
+  ph.querySelectorAll('.nt').forEach(n=>{const a=+n.dataset.t;B.tick(lt=>{const k=P(lt,a,.35);n.style.opacity=k;n.style.translate=`0 ${(1-k)*-24}px`})});
+  const el2=chipEl(B,'<span class="chip" style="background:rgba(255,138,122,.14);border:2px solid var(--coral);color:#ffc4bb">→ booked somewhere else</span>',1330,L0(19,27));
+});
+// 3 · after hours / lunch / with a patient
+beat(30,B=>{desk(B,'open');
+  [['🌙','After hours',33,150,600],['🥪','Lunch',35,610,600],['🧑‍⚕️','With a patient',37,330,800]].forEach(c=>{const e=el('div',{left:c[3],top:c[4],position:'absolute',borderRadius:999,background:'#F4F6FA',color:'#141A26',padding:'18px 30px',font:'600 34px Inter',display:'flex',gap:14,alignItems:'center',boxShadow:'0 14px 40px rgba(0,0,0,.35)'},`<span style="font-size:40px">${c[0]}</span>${c[1]}`,B.el);e.dataset.d=L0(30,c[2]);e.style.transformOrigin='50% 50%'});
+  const ring=el('div',{left:780,top:1000,width:110,height:110,borderRadius:'50%',background:'#3D9A8B',position:'absolute',display:'flex',alignItems:'center',justifyContent:'center'},'<svg width="54" height="54" viewBox="0 0 24 24"><path fill="#fff" d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>',B.el);ring.dataset.d=.3;ring.style.transformOrigin='50% 50%';B.tick(lt=>ring.style.rotate=Math.sin(lt*30)*7+'deg');
+});
+// 4 · AI receptionist
+const TOOTHLESS=`<svg width="110" height="110" viewBox="0 0 64 64"><rect x="10" y="16" width="44" height="34" rx="12" fill="#141A26"/><circle cx="24" cy="33" r="5" fill="#8E86F0"/><circle cx="40" cy="33" r="5" fill="#8E86F0"/><rect x="30" y="6" width="4" height="10" fill="#141A26"/><circle cx="32" cy="6" r="4" fill="#8E86F0"/><path d="M4 30v8M60 30v8" stroke="#141A26" stroke-width="5" stroke-linecap="round"/></svg>`;
+beat(45,B=>{
+  const ic=el('div',{left:440,top:600,width:200,height:200,borderRadius:48,background:'#F4F6FA',position:'absolute',display:'flex',alignItems:'center',justifyContent:'center'},TOOTHLESS,B.el);ic.dataset.d=0;ic.style.transformOrigin='50% 50%';
+  const tt=el('div',{left:0,right:0,top:850,textAlign:'center',position:'absolute'},'<div style="font:700 72px Inter">AI <span style="color:var(--lav)">Receptionist</span></div><div style="font:500 24px Inter;letter-spacing:.24em;color:rgba(255,255,255,.55);margin-top:10px">BUILT FOR CLINICS · BY NORTHAI</div>',B.el);tt.dataset.d=L0(45,49)-.1;
+  const row=el('div',{left:0,right:0,top:1060,textAlign:'center',position:'absolute',display:'flex',justifyContent:'center',gap:14},VERTS.map(v=>`<span style="border-radius:999px;border:2px solid ${v[2]};color:${v[2]};padding:10px 20px;font:600 24px Inter">${v[1]}</span>`).join(''),B.el);row.dataset.d=L0(45,51);
+});
+// 5 · every call and text, day or night
+beat(53,B=>{
+  const ph=el('div',{position:'absolute',inset:0},phoneHTML(`<div class="bg" style="position:absolute;inset:0;background:linear-gradient(180deg,#3F6EA8,#9CC3E6)"></div><div style="position:relative;text-align:center;padding-top:90px"><div style="font:500 24px Inter;color:#eef3fa">Incoming call</div><div style="font:700 40px Inter;margin-top:8px">New patient</div><div style="width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.25);margin:40px auto 0;display:flex;align-items:center;justify-content:center;font-size:64px">👤</div>
+   <div class="ans" style="margin:60px 20px 0;border-radius:20px;background:var(--sage);padding:18px;font:600 26px Inter;opacity:0">✓ Answered by AI</div><div class="sms" style="margin:14px 20px 0;border-radius:20px;background:rgba(255,255,255,.9);color:#141A26;padding:16px;font:600 22px Inter;opacity:0">💬 Text replied · 0:04</div></div>`,{x:360,y:520}),B.el);ph.dataset.d=0;ph.style.transformOrigin='50% 100%';hand(B,690,720,.1);
+  const q=s=>ph.querySelector(s),bg=q('.bg');
+  const sun=el('div',{left:150,top:620,fontSize:'110px',position:'absolute'},'☀️',B.el),moon=el('div',{left:150,top:620,fontSize:'110px',position:'absolute',opacity:0},'🌙',B.el);
+  B.tick(lt=>{const a=P(lt,.4,.35);q('.ans').style.opacity=a;const s=P(lt,L0(53,59),.35);q('.sms').style.opacity=s;const n=P(lt,L0(53,61),.5);sun.style.opacity=1-n;moon.style.opacity=n;sun.style.translate=`0 ${n*40}px`;moon.style.translate=`0 ${(1-n)*-40}px`;bg.style.background=n>.5?'linear-gradient(180deg,#121A33,#2A3A5A)':'linear-gradient(180deg,#3F6EA8,#9CC3E6)'});
+});
+// 6 · FAQ chat → booked
+beat(63,B=>{
+  const box=el('div',{left:110,right:110,top:500,height:980,borderRadius:40,background:'#F4F6FA',position:'absolute',color:'#141A26',padding:'30px 36px'},
+   `<div style="display:flex;align-items:center;gap:18px;border-bottom:1px solid #dde3ec;padding-bottom:20px"><div style="width:64px;height:64px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;color:#fff;font:700 22px Inter">GL</div><div><div style="font:600 28px Inter">Glow Laser Studio</div><div style="font:400 20px Inter;color:#76839A">Text message · AI receptionist</div></div></div>
+   ${[['p','How much is laser hair removal?',70],['a','Here’s our price list 📄 Want me to book a free consult?',71],['p','Is there parking?',72],['a','Yes, free parking right behind us. Saturday 11:00 work?',74],['p','Perfect 🙌',78]].map(m=>`<div class="m" data-t="${L0(63,m[2])}" style="margin-top:20px;max-width:620px;${m[0]=='a'?'margin-left:auto;background:var(--indigo);color:#fff;border-radius:30px 30px 8px 30px':'background:#E3E8F0;border-radius:30px 30px 30px 8px'};padding:18px 26px;font:500 28px/1.3 Inter;opacity:0">${m[1]}</div>`).join('')}
+   <div class="bk" style="margin-top:30px;text-align:center;opacity:0"><span style="display:inline-block;border-radius:999px;background:var(--sage);color:#fff;padding:16px 32px;font:600 30px Inter">✓ Booked · Sat 11:00 · in your calendar</span></div>`,B.el);box.dataset.d=0;box.style.transformOrigin='50% 50%';
+  box.querySelectorAll('.m').forEach(m=>{const a=+m.dataset.t;B.tick(lt=>{const k=P(lt,a,.3);m.style.opacity=k;m.style.translate=`0 ${(1-k)*14}px`})});
+  const bk=box.querySelector('.bk');B.tick(lt=>{const k=P(lt,L0(63,81),.35);bk.style.opacity=k;bk.style.scale=lerp(.9,1,eob(clamp((lt-L0(63,81))/.35)))});
+  illus(B);
+});
+// 7 · reminder the day before
+beat(85,B=>{
+  const ph=el('div',{position:'absolute',inset:0},phoneHTML(`<div style="position:absolute;inset:0;background:linear-gradient(180deg,#2A3A5A,#1B2438)"></div><div style="position:relative;text-align:center;padding-top:70px"><div style="font:500 22px Inter;color:#c9d3e6">Friday · the day before</div><div style="font:600 128px/1.1 Inter;letter-spacing:-.02em">5:00</div></div>
+   <div class="nt" style="position:absolute;left:14px;right:14px;top:290px;border-radius:26px;background:rgba(244,246,250,.97);color:#141A26;padding:20px 22px;opacity:0"><div style="display:flex;align-items:center;gap:10px;font:600 17px Inter;color:#5b6b88"><span style="width:28px;height:28px;border-radius:8px;background:var(--ink);display:inline-block"></span>GLOW LASER STUDIO · now</div><div style="font:500 24px/1.3 Inter;margin:12px 0 16px">Hi! See you tomorrow at 11:00. Can you confirm?</div><div style="display:flex;gap:10px"><div class="cf" style="flex:1;text-align:center;border-radius:14px;padding:12px 0;font:600 21px Inter;background:#DCE3EE">Confirm</div><div style="flex:1;text-align:center;border-radius:14px;padding:12px 0;font:600 21px Inter;background:#DCE3EE">Reschedule</div></div></div>
+   <div class="ok" style="position:absolute;left:14px;right:14px;top:560px;text-align:center;opacity:0"><span style="display:inline-block;border-radius:999px;background:var(--sage);padding:12px 26px;font:600 24px Inter">✓ Confirmed</span></div>`,{x:360,y:540}),B.el);ph.dataset.d=0;ph.style.transformOrigin='50% 100%';hand(B,690,740,.1);
+  const nt=ph.querySelector('.nt'),cf=ph.querySelector('.cf'),ok=ph.querySelector('.ok');const tn=L0(85,89)-.1,tc=L0(85,93);
+  B.tick(lt=>{const k=P(lt,tn,.4);nt.style.opacity=k;nt.style.translate=`0 ${(1-k)*-40}px`;const c=lt>tc;cf.style.background=c?'var(--sage)':'#DCE3EE';cf.style.color=c?'#fff':'#141A26';const o=P(lt,tc+.15,.35);ok.style.opacity=o});
+  chipEl(B,'<span class="chip" style="background:rgba(111,168,126,.16);border:2px solid var(--sage);color:#bfe3c9">fewer empty slots</span>',1330,L0(85,94));illus(B);
+});
+// 8 · patients due back
+beat(96,B=>{
+  B.html(`<g data-d="0">${pg(540,1560,.9,{skin:1,hair:'long',hc:4,shirt:6})}</g>`);
+  [['✨','Botox touch-up','3 months since last visit',106,'#F2C46D'],['🦴','Adjustment','6 weeks since last visit',108,'#8E86F0'],['👁️','Annual eye exam','12 months since last visit',109,'#6C8EBF']].forEach((s,i)=>{
+    const e=el('div',{left:140,width:800,top:540+i*190,position:'absolute',borderRadius:26,background:'#F4F6FA',color:'#141A26',padding:'24px 30px',display:'flex',alignItems:'center',gap:24},`<span style="width:84px;height:84px;border-radius:22px;background:${s[4]};display:flex;align-items:center;justify-content:center;font-size:44px;flex:none">${s[0]}</span><div style="flex:1"><div style="font:700 34px Inter">${s[1]}</div><div style="font:400 22px 'IBM Plex Mono';color:#5b6b88">${s[2]}</div></div><span class="rb" style="border-radius:999px;background:var(--sage);color:#fff;padding:10px 20px;font:600 22px Inter;opacity:0">✓ Rebooked</span>`,B.el);
+    e.dataset.d=L0(96,s[3])-.05;e.style.transformOrigin='0 50%';const rb=e.querySelector('.rb');B.tick(lt=>{rb.style.opacity=P(lt,L0(96,111)+.3+i*.2,.3)})});
+  const due=el('div',{left:0,right:0,top:470,textAlign:'center',font:'500 26px "IBM Plex Mono"',color:'rgba(255,255,255,.6)',position:'absolute'},'patients due back · auto text',B.el);due.dataset.d=L0(96,101);
+  illus(B);
+});
+// 9 · no medical advice
+beat(112,B=>{
+  const sh=el('div',{left:390,top:540,width:300,height:350,position:'absolute'},`<svg width="300" height="350" viewBox="0 0 100 116"><path d="M50 4 L92 20 V56 C92 84 72 104 50 112 C28 104 8 84 8 56 V20Z" fill="#F4F6FA"/><path d="M30 58 L45 73 L72 44" stroke="#6FA87E" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,B.el);sh.dataset.d=0;sh.style.transformOrigin='50% 50%';
+  const t=el('div',{left:0,right:0,top:930,textAlign:'center',font:'700 56px Inter',position:'absolute'},'No medical advice. Ever.',B.el);t.dataset.d=L0(112,115);
+  const ar=el('div',{left:0,right:0,top:1060,textAlign:'center',font:'500 30px Inter',color:'#cdd6e4',position:'absolute'},'Clinical question? <span style="color:var(--lav)">→ handed to your team</span>',B.el);ar.dataset.d=L0(112,118);
+  B.html([[360,0,'bun',2,3],[540,3,'short',0,1],[720,1,'long',4,2]].map((p,i)=>`<g data-d="${L0(112,121)+i*.1}">${pg(p[0],1500,.75,{skin:p[1],hair:p[2],hc:p[3],shirt:p[4],glasses:i==1})}</g>`).join(''));
+});
+// 10 · same system, your services, ~1 week
+beat(124,B=>{
+  const ic=el('div',{left:440,top:760,width:200,height:200,borderRadius:48,background:'#F4F6FA',position:'absolute',display:'flex',alignItems:'center',justifyContent:'center'},TOOTHLESS,B.el);ic.dataset.d=0;ic.style.transformOrigin='50% 50%';
+  const orb=[...VERTS,['🌿','NATUROPATH','#3D9A8B'],['💧','IV & WELLNESS','#D96C8A']];
+  orb.forEach((v,i)=>{const a=-Math.PI/2+i*2*Math.PI/orb.length,x=540+Math.cos(a)*360,y=860+Math.sin(a)*330;const e=el('div',{left:x-130,top:y-34,width:260,height:68,borderRadius:999,border:`2px solid ${v[2]}`,background:'#141A26',color:v[2],position:'absolute',display:'flex',alignItems:'center',justifyContent:'center',gap:10,font:'600 24px Inter'},`<span>${v[0]}</span>${v[1]}`,B.el);e.dataset.d=L0(124,126)+i*.1;e.style.transformOrigin='50% 50%'});
+  chipEl(B,'<span class="chip" style="background:rgba(142,134,240,.16);border:2px solid var(--lav);color:#d6d2ff">📅 Live in about a week</span>',1340,L0(124,128));
+});
+// 11 · Comment CLINIC → DM
+beat(134,B=>{
+  B.html(`<g opacity=".3" style="filter:blur(12px)">${pg(540,1960,1.5,{skin:2,hair:'short',hc:0,shirt:2})}</g>`);
+  const hd=el('div',{left:0,right:0,top:560,textAlign:'center',position:'absolute',font:'700 46px Inter'},'AI <span style="color:var(--lav)">Receptionist</span> for clinics',B.el);hd.dataset.d=0;
+  const inp=el('div',{left:140,right:140,top:700,height:100,borderRadius:50,background:'#F4F6FA',position:'absolute',display:'flex',alignItems:'center',padding:'0 30px',gap:18,color:'#141A26',font:'600 36px Inter'},'<span style="width:52px;height:52px;border-radius:50%;background:#E3AD84;flex:none"></span><span class="tx" style="color:#9aa6ba">Add a comment…</span><span class="cr" style="width:3px;height:40px;background:#141A26"></span><span style="margin-left:auto;width:52px;height:52px;border-radius:50%;background:#141A26;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px">➤</span>',B.el);inp.dataset.d=.1;inp.style.transformOrigin='50% 50%';
+  const tx=inp.querySelector('.tx'),cr=inp.querySelector('.cr');const ta=L0(134,135);const word='CLINIC';
+  const dm=el('div',{left:110,right:110,top:850,borderRadius:30,background:'#F4F6FA',position:'absolute',color:'#141A26',padding:'28px 32px',opacity:0},`<div style="display:flex;align-items:center;gap:14px;font:600 26px Inter"><span style="width:52px;height:52px;border-radius:14px;background:var(--ink);display:inline-flex;align-items:center;justify-content:center;color:#fff;font:700 18px Inter">N</span>NorthAI<span style="font-weight:400;color:#76839A;font-size:22px">· sent you a message</span></div><div style="font:500 32px/1.3 Inter;margin:18px 0 22px">Hi 👋 Want to see how an AI receptionist would work in your clinic? What kind of clinic do you run?</div><div style="display:flex;gap:12px">${['Med spa','Physio / Chiro','Other clinic'].map((b,i)=>`<div style="flex:1;text-align:center;border-radius:999px;${i==0?'background:var(--indigo);color:#fff':'border:2px solid #141A26'};padding:14px 6px;font:600 24px Inter">${b}</div>`).join('')}</div>`,B.el);
+  const brand=el('div',{left:0,right:0,top:1250,textAlign:'center',position:'absolute',opacity:0},'<div style="font:500 80px Karla">NorthAI</div><div style="font:400 32px \'IBM Plex Mono\';color:rgba(255,255,255,.6);margin-top:8px">getnorthai.ca</div>',B.el);
+  const tdm=L0(134,137),tb=VO_END-WT(134)+.1;
+  B.tick(lt=>{const n=Math.max(0,Math.min(6,Math.floor((lt-ta)/.09)+1));const typed=lt<ta?'':word.slice(0,n);tx.textContent=typed||'Add a comment…';tx.style.color=typed?'#141A26':'#9aa6ba';cr.style.opacity=(Math.floor(lt*2.5)%2==0&&lt<tdm)?1:0;
+    const k=P(lt,tdm,.45);dm.style.opacity=k;dm.style.translate=`0 ${(1-k)*30}px`;const b=P(lt,tb,.6);brand.style.opacity=b;brand.style.translate=`0 ${(1-b)*16}px`});
+});
+
+beats.forEach(wirePops);
+beats.forEach((B,i)=>{B.end=i<beats.length-1?beats[i+1].start:TOTAL+1});
+
+/* ---------- karaoke captions ---------- */
+const KEY=new Set(['med','spa','physio','chiro','eye','hearing','clinic','toronto','miss','else','hours','lunch','ai','receptionist','every','night','prices','parking','calendar','reminder','no-show','due','botox','adjustments','exams','never','medical','team','same','services','week','comment']);
+const chunks=[];{let cur=[];W.forEach((w,i)=>{cur.push(i);const end=/[.,?!"]$/.test(w[0]);if((end&&cur.length>=3)||cur.length>=5||(end&&/[.?!]"?$/.test(w[0]))){chunks.push(cur);cur=[]}});if(cur.length)chunks.push(cur)}
+const cap=el('div',null,'',stage,'cap');
+let lastChunk=-1;
+tick(t=>{let ci=-1;chunks.forEach((c,i)=>{if(t>=W[c[0]][1]-.08)ci=i});
+  if(t>VO_END+.4)ci=-1;
+  if(ci!==lastChunk){lastChunk=ci;cap.innerHTML=ci<0?'':chunks[ci].map(i=>{const raw=W[i][0];const k=KEY.has(raw.toLowerCase().replace(/[^a-z\-]/g,''));return `<span class="w${k?' k':''}" data-i="${i}">${raw.replace(/[",]/g,'').replace(/\.$/,'')}</span>`}).join('')}
+  cap.querySelectorAll('.w').forEach(s=>{const i=+s.dataset.i;const on=t>=W[i][1]-.05;s.style.opacity=on?1:.28;s.style.translate=`0 ${on?0:6}px`})});
+
+/* ---------- beat visibility ---------- */
+tick(t=>beats.forEach(B=>{const on=t>=B.start-.02&&t<B.end+.18;B.el.style.display=on?'block':'none';if(!on)return;
+  const lt=t-B.start;const inK=P(lt,0,.3),outK=1-Lin(t,B.end,.18);B.el.style.opacity=Math.min(inK,outK);B.el.style.translate=`0 ${(1-inK)*20}px`;
+  B.ticks.forEach(f=>f(lt));B.svg.querySelectorAll('.per').forEach((p,j)=>p.style.translate=`0 ${Math.sin(lt*2+j*.9)*3}px`)}));
+
+window.DUR=TOTAL;
+window.render=t=>ticks.forEach(f=>f(t));
+window.render(0);document.fonts.ready.then(()=>{window.READY=true});
+</script></body></html>
