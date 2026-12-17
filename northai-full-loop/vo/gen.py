@@ -1,6 +1,6 @@
 """Generate voiceover clips. Usage: python3 gen.py [model] [ids...]   model: eleven_v3 | eleven_multilingual_v2"""
 import json,subprocess,sys
-V='sBYwotm75akIFTqdVCPT'   # Clementine, Canadian professional
+V='iP95p4xoKVk53GoZ742B'   # Chris, casual male (was Clementine sBYwotm75akIFTqdVCPT)
 LINES=[
 ('a1',"Somebody needs a dentist tonight. They're in pain, and they're searching on their phone."),
 ('a2',"First, they have to find you. So we run your ads, your Google profile, your SEO, and your AI search."),
